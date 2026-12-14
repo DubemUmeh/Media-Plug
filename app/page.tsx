@@ -1,5 +1,5 @@
-import VesperLanding from "@/components/vesper-landing";
+import LandingPage from "@/components/landing";
 
 export default function Home() {
-  return <VesperLanding />;
+  return <LandingPage />;
 }

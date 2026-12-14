@@ -1,0 +1,86 @@
+/*
+  Media Plug landing — CSS custom properties & keyframes.
+  All component styling has been converted to inline Tailwind CSS classes.
+*/
+
+:root {
+  /* Palette */
+  --vesper-night: #12112a;
+  --vesper-dusk: #2d2254;
+  --vesper-rose: #c0627f;
+  --vesper-primary: #f5946a;
+  --vesper-primary-ink: #20112a;
+  --vesper-glow: #ffd3a8;
+  --vesper-paper: #f7f0e8;
+  --vesper-ink-paper: #231a2e;
+  /* Supporting colours used by the demo */
+  --vesper-gold: #e0a94e;
+  --vesper-violet: #5f55a8;
+  --vesper-clay: #d9774f;
+  --vesper-teal: #3f7f78;
+  /* Surfaces & text */
+  --vesper-bg: var(--vesper-night);
+  --vesper-ink: #f4ede6;
+  --vesper-muted: #b6adc8;
+  --vesper-faint: #8279a0;
+  --vesper-line: #ffffff1c;
+  --vesper-surface: #1b1939;
+  /* Buttons */
+  --vesper-btn-bg: var(--vesper-paper);
+  --vesper-btn-ink: #1c1430;
+  --vesper-btn-bg-hover: #ffffff;
+  --vesper-btn-line: #ffffff55;
+  --vesper-btn-outline-hover: #ffffff12;
+  /* Toast & Layout */
+  --vesper-toast-bg: var(--vesper-paper);
+  --vesper-toast-ink: #1c1430;
+  --vesper-bloom: max(300px, 29.2vw);
+}
+
+/* Smooth anchor scrolling, only while the landing is on the page */
+html:has(.vesper-root) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+/* Serif headings & italic emphasis */
+.vesper-root h1,
+.vesper-root h2 {
+  font-family: var(--vesper-font-serif), Georgia, serif;
+}
+.vesper-root em {
+  font-style: italic;
+}
+
+@keyframes vesper-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes vesper-firefly {
+  20% {
+    opacity: calc(0.15 + var(--vesper-t) * 0.85);
+  }
+  50% {
+    translate: 26px -34px;
+    opacity: 0.1;
+  }
+  75% {
+    translate: -14px -58px;
+    opacity: calc(0.15 + var(--vesper-t) * 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.vesper-root) {
+    scroll-behavior: auto;
+  }
+  .vesper-root *,
+  .vesper-root *::before,
+  .vesper-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,193 @@
+﻿"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { FaApple, FaGoogle } from "react-icons/fa6";
+import { AuthShell } from "@/components/auth/auth-shell";
+
+export default function SignupPage() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim() || password.length < 8) {
+      setError("Please enter your name, a valid email, and a password of at least 8 characters.");
+      return;
+    }
+    if (!agreed) {
+      setError("You must agree to the Terms of Service and Privacy Policy to create an account.");
+      return;
+    }
+    setError(null);
+    setSubmitted(true);
+  };
+
+  return (
+    <AuthShell
+      title="Create your Media Plug account"
+      subtitle="Start with a free account to fund your wallet, purchase verified social accounts, and track orders in real time."
+      footerPrompt={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-[#141414] underline underline-offset-4 hover:text-[oklch(65.33%_0.2227_34.41)]">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      {submitted ? (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <p className="font-semibold">Account created for {email}</p>
+          <p className="mt-1 text-emerald-800">
+            Welcome to Media Plug, {name}. You can now sign in and access your wallet.
+          </p>
+          <Link
+            href="/login"
+            className="mt-3 inline-block text-xs font-semibold underline underline-offset-4"
+          >
+            Continue to log in
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {error ? (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <label htmlFor="signup-name" className="block text-xs font-semibold uppercase tracking-wide text-neutral-700">
+              Full name
+            </label>
+            <div className="relative">
+              <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+              <input
+                id="signup-name"
+                type="text"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Alex Morgan"
+                className="h-11 w-full rounded-lg border border-neutral-300 bg-white pl-9 pr-3 text-sm text-[#141414] placeholder:text-neutral-400 outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="signup-email" className="block text-xs font-semibold uppercase tracking-wide text-neutral-700">
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+              <input
+                id="signup-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="h-11 w-full rounded-lg border border-neutral-300 bg-white pl-9 pr-3 text-sm text-[#141414] placeholder:text-neutral-400 outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="signup-password" className="block text-xs font-semibold uppercase tracking-wide text-neutral-700">
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+              <input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="h-11 w-full rounded-lg border border-neutral-300 bg-white pl-9 pr-10 text-sm text-[#141414] placeholder:text-neutral-400 outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-500 hover:text-[#141414]"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Required Terms & Privacy Checkbox */}
+          <div className="flex items-start gap-2.5 pt-1">
+            <input
+              id="signup-terms"
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 rounded border-neutral-300 accent-[#141414] cursor-pointer"
+            />
+            <label htmlFor="signup-terms" className="text-xs leading-relaxed text-neutral-600 cursor-pointer">
+              I agree to Media Plug&apos;s{" "}
+              <Link href="/terms" className="font-semibold text-[#141414] underline underline-offset-2 hover:text-[oklch(65.33%_0.2227_34.41)]">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="font-semibold text-[#141414] underline underline-offset-2 hover:text-[oklch(65.33%_0.2227_34.41)]">
+                Privacy Policy
+              </Link>
+              .
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            className="h-11 w-full rounded-lg bg-[#141414] text-sm font-semibold text-white transition hover:bg-[#2a2a2a] active:translate-y-px cursor-pointer"
+          >
+            Create account
+          </button>
+
+          <div className="relative py-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-neutral-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2.5 text-neutral-400">Or</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setError("Connect your Google OAuth provider to sign up with Google.")}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-[#141414] transition hover:bg-neutral-50 cursor-pointer"
+            >
+              <FaGoogle className="size-3.5" />
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => setError("Connect your Apple OAuth provider to sign up with Apple.")}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-[#141414] transition hover:bg-neutral-50 cursor-pointer"
+            >
+              <FaApple className="size-4" />
+              Apple
+            </button>
+          </div>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
