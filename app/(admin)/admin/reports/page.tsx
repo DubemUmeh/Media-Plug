@@ -82,18 +82,19 @@ export default function AdminReportsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Total Sales" value={totalSales} format="currency" />
-        <KpiCard label="Verified Deposits" value={totalDeposits} format="currency" />
-        <KpiCard label="Registered Customers" value={customers.length} />
+        <KpiCard label="Total Sales" value={totalSales} format="currency" tone="orange" />
+        <KpiCard label="Verified Deposits" value={totalDeposits} format="currency" tone="deepTeal" />
+        <KpiCard label="Registered Customers" value={customers.length} tone="main" />
         <KpiCard
           label="Inventory Sold"
           value={inventory.filter((i) => i.status === "sold").length}
           hint={`Out of ${inventory.length} total vault units`}
+          tone="amber"
         />
       </div>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Sales & Deposits Over Time</CardTitle>
           <CardDescription>Filtered period: {range === "3m" ? "Last 3 months" : "Last 6 months"}</CardDescription>
         </CardHeader>
@@ -124,8 +125,8 @@ export default function AdminReportsPage() {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Platform Performance</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
@@ -136,7 +137,7 @@ export default function AdminReportsPage() {
                 return (
                   <div
                     key={pid}
-                    className="flex items-center justify-between border border-sidebar-border p-3"
+                    className="flex items-center justify-between rounded-xl border border-border/70 p-3"
                   >
                     <span className="font-semibold">{PLATFORM_LABELS[pid]}</span>
                     <span className="tabular-nums">
@@ -149,15 +150,15 @@ export default function AdminReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Top Performing Listings</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {products.slice(0, 5).map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-2 border border-sidebar-border p-3"
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/70 p-3"
               >
                 <span className="truncate font-medium">{p.title}</span>
                 <span className="shrink-0 font-semibold tabular-nums">

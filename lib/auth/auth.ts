@@ -1,0 +1,56 @@
+import "server-only";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+/**
+ * CUSTOMER Better Auth instance — marketplace customers only.
+ * Administrators are a completely separate identity domain with their own
+ * instance/tables/sessions/cookies in lib/auth/admin-auth.ts; there is no
+ * admin plugin (and no role field) on this instance.
+ */
+import { getDb } from "@/lib/db";
+import * as schema from "@/lib/db/schema";
+import { env } from "@/lib/env";
+import { sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email";
+import { eq } from "drizzle-orm";
+import { wallets, profiles } from "@/lib/db/schema";
+import { randomBytes } from "node:crypto";
+
+let _auth: ReturnType<typeof createAuth> | null = null;
+/**
+ * Factory kept pure-config: the database adapter is injectable only so tests
+ * can drive these exact configurations (cookie prefix, models, basePath)
+ * against an in-memory store. Production always uses the Drizzle/Postgres
+ * adapter via getAuth().
+ */
+export function createAuth(database: BetterAuthOptions["database"] = drizzleAdapter(getDb(), { provider: "pg", schema })) {
+  const e = env();
+  return betterAuth({
+    appName: "Media Plug",
+    baseURL: e.BETTER_AUTH_URL,
+    secret: e.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-change-me-32chars!",
+    database,
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: false, // email verification is supported + sent; KYC verification is separate (lib/auth/guard)
+      minPasswordLength: 8, maxPasswordLength: 128,
+      sendResetPassword: async ({ user, url }) => { await sendPasswordResetEmail(user.email, url); },
+    },
+    emailVerification: { sendVerificationEmail: async ({ user, url }) => { await sendVerificationEmail(user.email, url); } },
+    session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    advanced: { cookiePrefix: "mediaplug", useSecureCookies: process.env.NODE_ENV === "production" },
+    rateLimit: { enabled: true, window: 60, max: 100, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 5 } } },
+    databaseHooks: {
+      user: { create: { after: async (user) => {
+        // Every registered user gets a profile + wallet (server-side, never client-controlled).
+        const db = getDb();
+        await db.insert(profiles).values({ userId: user.id }).onConflictDoNothing();
+        await db.insert(wallets).values({ id: `wal_${randomBytes(9).toString("hex")}`, userId: user.id }).onConflictDoNothing();
+        void eq; // keep import tree-shaken friendly
+      } } },
+    },
+  });
+}
+export function getAuth() { _auth ??= createAuth(); return _auth; }
+export const auth = new Proxy({} as ReturnType<typeof createAuth>, {
+  get(_t, prop) { const a = getAuth(); const v = Reflect.get(a as object, prop, a); return typeof v === "function" ? v.bind(a) : v; },
+});

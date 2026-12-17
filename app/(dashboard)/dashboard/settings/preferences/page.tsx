@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -25,7 +27,7 @@ export default function CustomerPreferencesPage() {
 
   const update = (patch: Partial<typeof customerPrefs>) => {
     updateCustomerPrefs(patch);
-    setSaved(true);
+    toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
@@ -38,20 +40,20 @@ export default function CustomerPreferencesPage() {
       />
       <SettingsSubnav items={CUSTOMER_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Display & Marketplace Defaults</CardTitle>
           <CardDescription>Saved to your MediaPlugs customer profile</CardDescription>
         </CardHeader>
         <CardContent className="max-w-2xl space-y-4">
           {saved ? (
-            <Alert className="border-emerald-500/30 bg-emerald-500/5">
-              <CheckCircle2 className="size-4 text-emerald-700" />
+            <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+              <CheckCircle2 className="size-4 text-[#128C7E]" />
               <AlertDescription>Preferences updated.</AlertDescription>
             </Alert>
           ) : null}
 
-          <div className="flex items-center justify-between gap-4 border border-sidebar-border p-4">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 p-4">
             <div className="space-y-0.5">
               <Label>Default Marketplace Platform</Label>
               <p className="text-xs text-muted-foreground">
@@ -78,7 +80,7 @@ export default function CustomerPreferencesPage() {
             </Select>
           </div>
 
-          <div className="flex items-center justify-between gap-4 border border-sidebar-border p-4">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 p-4">
             <div className="space-y-0.5">
               <p className="text-sm font-semibold">Show Escrow Verification Badges</p>
               <p className="text-xs text-muted-foreground">
@@ -91,7 +93,7 @@ export default function CustomerPreferencesPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-4 border border-sidebar-border p-4">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 p-4">
             <div className="space-y-0.5">
               <p className="text-sm font-semibold">Compact Table Rows</p>
               <p className="text-xs text-muted-foreground">

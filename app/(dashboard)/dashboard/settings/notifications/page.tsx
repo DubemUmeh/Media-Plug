@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -18,7 +20,7 @@ export default function CustomerNotificationSettingsPage() {
     val: boolean
   ) => {
     updateCustomerPrefs({ [key]: val });
-    setSavedMsg(true);
+    toast.success("Preferences saved", { id: toast.loading("Saving changes...") }); setSavedMsg(true);
     setTimeout(() => setSavedMsg(false), 2000);
   };
 
@@ -31,15 +33,15 @@ export default function CustomerNotificationSettingsPage() {
       />
       <SettingsSubnav items={CUSTOMER_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Email Notification Channels</CardTitle>
           <CardDescription>Changes take effect immediately</CardDescription>
         </CardHeader>
         <CardContent className="max-w-2xl space-y-4">
           {savedMsg ? (
-            <Alert className="border-emerald-500/30 bg-emerald-500/5">
-              <CheckCircle2 className="size-4 text-emerald-700" />
+            <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+              <CheckCircle2 className="size-4 text-[#128C7E]" />
               <AlertDescription>Notification preferences saved.</AlertDescription>
             </Alert>
           ) : null}
@@ -66,7 +68,7 @@ export default function CustomerNotificationSettingsPage() {
           ].map((row) => (
             <div
               key={row.key}
-              className="flex items-center justify-between gap-4 border border-sidebar-border p-4"
+              className="flex items-center justify-between gap-4 rounded-xl border border-border/70 p-4"
             >
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold">{row.title}</p>

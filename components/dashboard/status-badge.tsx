@@ -10,7 +10,10 @@ export function StatusBadge({
   className?: string;
 }) {
   return (
-    <Badge className={cn(getStatusTone(status), className)}>
+    <Badge
+      variant="outline"
+      className={cn("border-0 shadow-none", getStatusTone(status), className)}
+    >
       {formatStatusLabel(status)}
     </Badge>
   );

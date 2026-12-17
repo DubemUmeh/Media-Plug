@@ -6,11 +6,14 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  Plus,
   ShieldCheck,
   ShoppingBag,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useCart } from "@/lib/cart/store";
 import { formatCurrency } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PlatformBadge } from "@/components/dashboard/platform-badge";
@@ -34,13 +37,17 @@ export default function ProductDetailsPage() {
   const params = useParams<{ productId: string }>();
   const router = useRouter();
   const { products, activeCustomer, purchaseProduct } = useMarketplace();
+  const addToCart = useCart((state) => state.addToCart);
+  const quantityInCart = useCart(
+    (state) => state.items.find((item) => item.productId === params.productId)?.quantity ?? 0
+  );
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
   const product = products.find((p) => p.id === params.productId);
 
   if (!product) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Listing Not Found</p>
           <p className="text-sm text-muted-foreground">
@@ -55,14 +62,23 @@ export default function ProductDetailsPage() {
   const canAfford = activeCustomer.walletBalance >= product.price;
   const inStock = product.availability !== "sold_out" && product.stockCount > 0;
 
-  const handleConfirmPurchase = () => {
-    const res = purchaseProduct(product.id);
+  const handleConfirmPurchase = async () => {
+    const res = await purchaseProduct(product.id);
     if (!res.ok) {
       setPurchaseError(res.error ?? "Purchase could not be completed.");
       return;
     }
     setPurchaseError(null);
     router.push(`/dashboard/orders/${res.orderId}`);
+  };
+
+  const handleAddToCart = () => {
+    const res = addToCart(product.id, product.stockCount);
+    if (!res.ok) {
+      toast.error(res.error ?? "Could not add this account to your cart.");
+      return;
+    }
+    toast.success("Account added to cart", { description: product.title });
   };
 
   return (
@@ -87,8 +103,8 @@ export default function ProductDetailsPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
               <PlatformBadge platform={product.platform} size="md" />
               <StatusBadge status={product.availability} />
@@ -119,7 +135,7 @@ export default function ProductDetailsPage() {
                 ],
                 ["Stock Available", `${product.stockCount} unit(s)`],
               ].map(([label, val]) => (
-                <div key={label} className="border border-sidebar-border bg-secondary/40 p-3">
+                <div key={label} className="rounded-xl border border-border/70 bg-sand/60 p-3">
                   <span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
                     {label}
                   </span>
@@ -128,8 +144,8 @@ export default function ProductDetailsPage() {
               ))}
             </div>
 
-            <div className="flex items-start gap-3 border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs text-foreground">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+            <div className="flex items-start gap-3 border border-[#4CAF50]/40 bg-[#E6FFEC]/70 p-4 text-xs text-foreground">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#128C7E]" />
               <div className="space-y-1">
                 <p className="font-semibold">MediaPlugs 48-Hour Escrow Guarantee</p>
                 <p className="text-muted-foreground">
@@ -141,8 +157,8 @@ export default function ProductDetailsPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="h-fit border border-border/70">
+          <CardHeader>
             <CardTitle>Wallet Checkout</CardTitle>
             <CardDescription>Instant payment from your MediaPlugs wallet</CardDescription>
           </CardHeader>
@@ -156,7 +172,7 @@ export default function ProductDetailsPage() {
               </span>
             </div>
 
-            <div className="space-y-2 border-y border-sidebar-border py-3 text-xs">
+            <div className="space-y-2 border-y border-border/70 py-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Available Wallet Balance</span>
                 <span className="font-semibold tabular-nums">
@@ -175,14 +191,24 @@ export default function ProductDetailsPage() {
 
             <ul className="space-y-2 text-xs text-muted-foreground">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="size-3.5 text-emerald-700" />
+                <CheckCircle2 className="size-3.5 text-[#128C7E]" />
                 Zero additional buyer escrow fee
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="size-3.5 text-emerald-700" />
+                <CheckCircle2 className="size-3.5 text-[#128C7E]" />
                 Encrypted delivery to Account History
               </li>
             </ul>
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleAddToCart}
+              disabled={!inStock || quantityInCart >= product.stockCount}
+            >
+              <Plus className="size-3.5" />
+              {quantityInCart >= product.stockCount ? "In Cart" : "Add to Cart"}
+            </Button>
 
             {!canAfford ? (
               <div className="space-y-2">

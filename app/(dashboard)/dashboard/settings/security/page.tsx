@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Laptop, LogOut, Smartphone } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -12,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { authClient } from "@/lib/auth/auth-client";
 
 const INITIAL_SESSIONS = [
   {
@@ -32,7 +34,7 @@ const INITIAL_SESSIONS = [
 
 export default function CustomerSecuritySettingsPage() {
   const router = useRouter();
-  const { signOut } = useMarketplace();
+  const { signOutCustomer } = useMarketplace();
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -40,7 +42,7 @@ export default function CustomerSecuritySettingsPage() {
   const [success, setSuccess] = useState(false);
   const [sessions, setSessions] = useState(INITIAL_SESSIONS);
 
-  const handlePasswordUpdate = (e: React.FormEvent) => {
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (currentPw.length < 4) {
       setError("Please verify your current password.");
@@ -55,6 +57,14 @@ export default function CustomerSecuritySettingsPage() {
       return;
     }
     setError(null);
+    const tid = toast.loading("Updating password...");
+    const res = await authClient.changePassword({ currentPassword: currentPw, newPassword: newPw, revokeOtherSessions: true });
+    if (res.error && process.env.NEXT_PUBLIC_DEMO_FALLBACK !== "true") {
+      setError(res.error.message ?? "Password change failed.");
+      toast.error(res.error.message ?? "Password change failed.", { id: tid });
+      return;
+    }
+    toast.success("Password updated", { id: tid });
     setSuccess(true);
     setCurrentPw("");
     setNewPw("");
@@ -71,7 +81,8 @@ export default function CustomerSecuritySettingsPage() {
           <Button
             variant="destructive"
             onClick={() => {
-              signOut();
+              // Customer-domain sign-out only; any admin session stays valid.
+              void signOutCustomer();
               router.push("/login");
             }}
           >
@@ -83,8 +94,8 @@ export default function CustomerSecuritySettingsPage() {
       <SettingsSubnav items={CUSTOMER_SETTINGS_LINKS} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Change Password</CardTitle>
             <CardDescription>Current password verification is required</CardDescription>
           </CardHeader>
@@ -96,8 +107,8 @@ export default function CustomerSecuritySettingsPage() {
                 </Alert>
               ) : null}
               {success ? (
-                <Alert className="border-emerald-500/30 bg-emerald-500/5">
-                  <CheckCircle2 className="size-4 text-emerald-700" />
+                <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+                  <CheckCircle2 className="size-4 text-[#128C7E]" />
                   <AlertDescription>Password updated successfully.</AlertDescription>
                 </Alert>
               ) : null}
@@ -136,8 +147,8 @@ export default function CustomerSecuritySettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Active Devices & Sessions</CardTitle>
             <CardDescription>Revoke unrecognized devices immediately</CardDescription>
           </CardHeader>
@@ -145,7 +156,7 @@ export default function CustomerSecuritySettingsPage() {
             {sessions.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between gap-3 border border-sidebar-border p-3"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3"
               >
                 <div className="flex items-center gap-3">
                   {s.device.includes("iPhone") ? (
@@ -166,7 +177,11 @@ export default function CustomerSecuritySettingsPage() {
                   <Button
                     size="xs"
                     variant="outline"
-                    onClick={() => setSessions((prev) => prev.filter((x) => x.id !== s.id))}
+                    onClick={() => {
+                      const tid = toast.loading("Revoking session...");
+                      setSessions((prev) => prev.filter((x) => x.id !== s.id));
+                      toast.success("Session revoked", { id: tid });
+                    }}
                   >
                     Revoke
                   </Button>

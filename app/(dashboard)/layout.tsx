@@ -1,18 +1,22 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import {
   ArrowLeftRight,
   Bell,
   History,
   Home,
+  MessageSquare,
   Settings,
   ShoppingBag,
+  ShoppingCart,
   Store,
   Wallet,
 } from "lucide-react";
 import { DashboardShell, type NavGroup } from "@/components/dashboard/dashboard-shell";
+import { CartHydrator } from "@/components/cart/cart-hydrator";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useCartCount } from "@/lib/cart/store";
 
 export default function CustomerDashboardLayout({
   children,
@@ -20,6 +24,7 @@ export default function CustomerDashboardLayout({
   children: React.ReactNode;
 }) {
   const { notifications, orders, activeCustomer } = useMarketplace();
+  const cartCount = useCartCount();
   const unreadCount = notifications.filter(
     (n) => !n.read && (n.audience === "customer" || n.audience === "all")
   ).length;
@@ -35,12 +40,18 @@ export default function CustomerDashboardLayout({
       items: [
         { title: "Overview", href: "/dashboard/home", icon: Home, exact: true },
         { title: "Account Shop", href: "/dashboard/shop", icon: Store },
+        { title: "Cart", href: "/dashboard/cart", icon: ShoppingCart, badge: cartCount > 0 ? cartCount : undefined },
         { title: "Purchased Accounts", href: "/dashboard/account-history", icon: History },
         {
           title: "My Orders",
           href: "/dashboard/orders",
           icon: ShoppingBag,
           badge: pendingOrders > 0 ? pendingOrders : undefined,
+        },
+        {
+          title: "Messages",
+          href: "/dashboard/messages",
+          icon: MessageSquare,
         },
       ],
     },
@@ -66,8 +77,11 @@ export default function CustomerDashboardLayout({
   ];
 
   return (
-    <DashboardShell area="customer" navGroups={navGroups}>
-      {children}
-    </DashboardShell>
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <CartHydrator />
+      <DashboardShell area="customer" navGroups={navGroups}>
+        {children}
+      </DashboardShell>
+    </Suspense>
   );
 }

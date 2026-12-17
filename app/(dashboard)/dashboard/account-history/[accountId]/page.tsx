@@ -33,7 +33,7 @@ export default function AccountHistoryDetailsPage() {
   // Strict ownership check: never expose another customer's or unsold account credentials
   if (!account || account.ownerCustomerId !== activeCustomer.id) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <ShieldAlert className="mx-auto size-8 text-destructive" />
           <p className="font-heading text-xl font-semibold">Protected Account Resource</p>
@@ -72,8 +72,8 @@ export default function AccountHistoryDetailsPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <PlatformBadge platform={account.platform} size="md" />
@@ -135,7 +135,7 @@ export default function AccountHistoryDetailsPage() {
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-2 border border-sidebar-border bg-secondary/40 p-3"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-sand/60 p-3"
                       >
                         <div className="min-w-0">
                           <span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
@@ -152,7 +152,7 @@ export default function AccountHistoryDetailsPage() {
                           title="Copy"
                         >
                           {copiedField === item.key ? (
-                            <Check className="size-3.5 text-emerald-700" />
+                            <Check className="size-3.5 text-[#128C7E]" />
                           ) : (
                             <Copy className="size-3.5" />
                           )}
@@ -162,7 +162,7 @@ export default function AccountHistoryDetailsPage() {
                   })}
                 </div>
 
-                <div className="border border-sidebar-border bg-secondary/30 p-4">
+                <div className="rounded-xl border border-border/70 bg-sand/60 p-4">
                   <p className="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
                     2FA Backup Recovery Codes
                   </p>
@@ -170,7 +170,7 @@ export default function AccountHistoryDetailsPage() {
                     {account.credentials.twoFactorBackupCodes.map((code) => (
                       <code
                         key={code}
-                        className="border border-sidebar-border bg-card px-2.5 py-1.5 text-center font-mono text-xs"
+                        className="rounded-xl border border-border/70 bg-card px-2.5 py-1.5 text-center font-mono text-xs"
                       >
                         {revealSecrets ? code : "••••-••••"}
                       </code>
@@ -178,8 +178,8 @@ export default function AccountHistoryDetailsPage() {
                   </div>
                 </div>
 
-                <Alert className="border-emerald-500/30 bg-emerald-500/5">
-                  <ShieldCheck className="size-4 text-emerald-700" />
+                <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+                  <ShieldCheck className="size-4 text-[#128C7E]" />
                   <AlertTitle>Transfer & Security Guidance</AlertTitle>
                   <AlertDescription>{account.credentials.recoveryNotes}</AlertDescription>
                 </Alert>
@@ -188,8 +188,8 @@ export default function AccountHistoryDetailsPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="h-fit border border-border/70">
+          <CardHeader>
             <CardTitle>Asset Metadata</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">

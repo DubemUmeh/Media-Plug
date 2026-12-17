@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate reference application with its own config and dependencies.
+    "visaflow/**",
   ]),
 ]);
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -20,7 +22,7 @@ export default function AdminPaymentSettingsPage() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings({ payments: form });
-    setSaved(true);
+    toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
 
@@ -41,8 +43,8 @@ export default function AdminPaymentSettingsPage() {
         </AlertDescription>
       </Alert>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Gateway Controls</CardTitle>
         </CardHeader>
         <CardContent>
@@ -54,7 +56,7 @@ export default function AdminPaymentSettingsPage() {
               </Alert>
             ) : null}
 
-            <div className="flex items-center justify-between border border-sidebar-border p-4">
+            <div className="flex items-center justify-between rounded-xl border border-border/70 p-4">
               <div>
                 <p className="text-sm font-semibold">Bachs_HQ (Primary Provider)</p>
                 <p className="text-xs text-muted-foreground">Public ID: {form.bachsHqPublicId}</p>
@@ -65,7 +67,7 @@ export default function AdminPaymentSettingsPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between border border-sidebar-border p-4">
+            <div className="flex items-center justify-between rounded-xl border border-border/70 p-4">
               <div>
                 <p className="text-sm font-semibold">Flutterwave (Secondary Provider)</p>
                 <p className="text-xs text-muted-foreground">

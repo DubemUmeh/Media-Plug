@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -10,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { VerificationCard } from "@/components/dashboard/verification-card";
 
 export default function CustomerProfileSettingsPage() {
   const { activeCustomer, updateCustomerProfile } = useMarketplace();
@@ -21,7 +24,7 @@ export default function CustomerProfileSettingsPage() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateCustomerProfile({ name, email, phone });
-    setSaved(true);
+    toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
 
@@ -34,16 +37,16 @@ export default function CustomerProfileSettingsPage() {
       />
       <SettingsSubnav items={CUSTOMER_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Personal Details</CardTitle>
           <CardDescription>Customer ID: {activeCustomer.id}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="max-w-xl space-y-4">
             {saved ? (
-              <Alert className="border-emerald-500/30 bg-emerald-500/5">
-                <CheckCircle2 className="size-4 text-emerald-700" />
+              <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+                <CheckCircle2 className="size-4 text-[#128C7E]" />
                 <AlertDescription>Profile information updated successfully.</AlertDescription>
               </Alert>
             ) : null}
@@ -83,6 +86,8 @@ export default function CustomerProfileSettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      <VerificationCard />
     </div>
   );
 }

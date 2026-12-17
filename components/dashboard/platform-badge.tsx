@@ -4,14 +4,14 @@ import type { PlatformId } from "@/lib/marketplace/types";
 import { cn } from "@/lib/utils";
 
 const PLATFORM_TINTS: Record<PlatformId, string> = {
-  instagram: "border-pink-200 bg-pink-50 text-pink-800",
-  tiktok: "border-stone-300 bg-stone-100 text-stone-900",
-  youtube: "border-red-200 bg-red-50 text-red-700",
-  x: "border-slate-300 bg-slate-100 text-slate-900",
-  facebook: "border-blue-200 bg-blue-50 text-blue-800",
-  snapchat: "border-amber-200 bg-amber-50 text-amber-800",
-  telegram: "border-sky-200 bg-sky-50 text-sky-800",
-  threads: "border-neutral-300 bg-neutral-100 text-neutral-900",
+  instagram: "bg-pink-500/10 text-pink-700",
+  tiktok: "bg-stone-500/10 text-stone-800",
+  youtube: "bg-red-500/10 text-red-700",
+  x: "bg-slate-500/10 text-slate-800",
+  facebook: "bg-blue-500/10 text-blue-700",
+  snapchat: "bg-[#FEF3C7] text-[#B45309]",
+  telegram: "bg-[#2196F3]/10 text-[#015C67]",
+  threads: "bg-neutral-500/10 text-neutral-800",
 };
 
 export function PlatformBadge({
@@ -26,7 +26,7 @@ export function PlatformBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 border font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full font-semibold",
         PLATFORM_TINTS[platform],
         size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         className

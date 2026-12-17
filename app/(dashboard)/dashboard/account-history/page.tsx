@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatDate } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -36,9 +36,9 @@ export default function AccountHistoryPage() {
         }
       />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
-          <div className="flex items-center gap-2 text-emerald-700">
+      <Card className="border border-[#015C67]/25 bg-[#015C67]/10">
+        <CardHeader>
+          <div className="flex items-center gap-2 text-[#128C7E]">
             <ShieldCheck className="size-4" />
             <span className="text-xs font-semibold tracking-wider uppercase">
               Private Customer Vault
@@ -61,7 +61,7 @@ export default function AccountHistoryPage() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                   <TableHead>Platform</TableHead>
                   <TableHead>Listing / Handle</TableHead>
                   <TableHead>Order Ref</TableHead>
@@ -72,11 +72,11 @@ export default function AccountHistoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {myAccounts.map((acc) => {
+                {myAccounts.map((acc, i) => {
                   const linkedOrder = orders.find((o) => o.id === acc.assignedOrderId);
                   const delivered = linkedOrder?.deliveryStatus === "delivered" || acc.status === "sold";
                   return (
-                    <TableRow key={acc.id}>
+                    <TableRow key={acc.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                       <TableCell>
                         <PlatformBadge platform={acc.platform} />
                       </TableCell>
@@ -108,7 +108,7 @@ export default function AccountHistoryPage() {
                       </TableCell>
                       <TableCell>
                         {delivered ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#128C7E]">
                             <KeyRound className="size-3.5" />
                             Available in Vault
                           </span>
@@ -125,8 +125,7 @@ export default function AccountHistoryPage() {
                           variant="outline"
                           render={<Link href={`/dashboard/account-history/${acc.id}`} />}
                         >
-                          View Details
-                          <ArrowRight className="size-3" />
+                          Details
                         </Button>
                       </TableCell>
                     </TableRow>

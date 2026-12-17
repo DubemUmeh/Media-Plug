@@ -37,8 +37,8 @@ export default function AdminPaymentProvidersPage() {
       </Alert>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Bachs_HQ (Primary)</CardTitle>
               <StatusBadge status={settings.payments.bachsHqEnabled ? "active" : "suspended"} />
@@ -46,7 +46,7 @@ export default function AdminPaymentProvidersPage() {
             <CardDescription>Primary settlement & instant webhook gateway</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="flex items-center justify-between border border-sidebar-border p-3">
+            <div className="flex items-center justify-between rounded-xl border border-border/70 p-3">
               <span className="font-semibold">Provider Enabled</span>
               <Switch
                 checked={settings.payments.bachsHqEnabled}
@@ -70,8 +70,8 @@ export default function AdminPaymentProvidersPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Flutterwave (Secondary)</CardTitle>
               <StatusBadge
@@ -81,7 +81,7 @@ export default function AdminPaymentProvidersPage() {
             <CardDescription>Secondary international cards & bank transfer gateway</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="flex items-center justify-between border border-sidebar-border p-3">
+            <div className="flex items-center justify-between rounded-xl border border-border/70 p-3">
               <span className="font-semibold">Provider Enabled</span>
               <Switch
                 checked={settings.payments.flutterwaveEnabled}

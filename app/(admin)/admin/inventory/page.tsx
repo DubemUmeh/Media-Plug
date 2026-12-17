@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Edit, Eye, Plus, Search, Trash2 } from "lucide-react";
+import { Edit, Plus, Search, Trash2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useUrlState } from "@/hooks/use-url-state";
 import { formatDate, PLATFORM_LABELS } from "@/lib/marketplace/format";
 import type { PlatformId } from "@/lib/marketplace/types";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -42,9 +43,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function AdminInventoryPage() {
   const { inventory, removeInventoryAccount } = useMarketplace();
-  const [search, setSearch] = useState("");
-  const [platform, setPlatform] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useUrlState("q", "");
+  const [platform, setPlatform] = useUrlState("platform", "all");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "all");
   const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -84,7 +85,7 @@ export default function AdminInventoryPage() {
         </Alert>
       ) : null}
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -122,14 +123,14 @@ export default function AdminInventoryPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-[#015C67]/25 bg-[#015C67]/10">
+        <CardHeader>
           <CardTitle>Vault Units ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                 <TableHead>Handle</TableHead>
                 <TableHead>Platform</TableHead>
                 <TableHead>Associated Product</TableHead>
@@ -140,8 +141,8 @@ export default function AdminInventoryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((unit) => (
-                <TableRow key={unit.id}>
+              {filtered.map((unit, i) => (
+                <TableRow key={unit.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                   <TableCell className="font-mono text-xs font-semibold">{unit.handle}</TableCell>
                   <TableCell>
                     <PlatformBadge platform={unit.platform} />
@@ -159,12 +160,12 @@ export default function AdminInventoryPage() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       <Button
-                        size="icon-xs"
-                        variant="ghost"
+                        size="xs"
+                        variant="outline"
                         render={<Link href={`/admin/inventory/${unit.id}`} />}
                         title="View Credentials & Details"
                       >
-                        <Eye className="size-3.5" />
+                        Details
                       </Button>
                       <Button
                         size="icon-xs"
@@ -198,8 +199,8 @@ export default function AdminInventoryPage() {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
-                                onClick={() => {
-                                  const res = removeInventoryAccount(unit.id);
+                                onClick={async () => {
+                                  const res = await removeInventoryAccount(unit.id);
                                   setError(res.ok ? null : (res.error ?? null));
                                 }}
                               >

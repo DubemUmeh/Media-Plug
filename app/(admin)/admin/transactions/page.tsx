@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useUrlState } from "@/hooks/use-url-state";
 import { formatCurrency, formatDateTime } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -28,9 +29,9 @@ import {
 
 export default function AdminTransactionsPage() {
   const { transactions } = useMarketplace();
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useUrlState("q", "");
+  const [typeFilter, setTypeFilter] = useUrlState("type", "all");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "all");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -57,7 +58,7 @@ export default function AdminTransactionsPage() {
         description="Audit all customer deposits, account purchases, refunds, and manual wallet adjustments."
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -94,14 +95,14 @@ export default function AdminTransactionsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-[#FDE68A] bg-[#FDE68A]/25">
+        <CardHeader>
           <CardTitle>Transactions ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                 <TableHead>Reference</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Type</TableHead>
@@ -113,8 +114,8 @@ export default function AdminTransactionsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((t) => (
-                <TableRow key={t.id}>
+              {filtered.map((t, i) => (
+                <TableRow key={t.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                   <TableCell className="font-mono text-xs font-semibold">{t.reference}</TableCell>
                   <TableCell className="text-xs font-medium">{t.customerName}</TableCell>
                   <TableCell className="text-xs capitalize">
@@ -137,8 +138,7 @@ export default function AdminTransactionsPage() {
                       variant="outline"
                       render={<Link href={`/admin/transactions/${t.id}`} />}
                     >
-                      Inspect
-                      <ArrowRight className="size-3" />
+                      Details
                     </Button>
                   </TableCell>
                 </TableRow>

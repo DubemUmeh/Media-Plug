@@ -21,7 +21,7 @@ export default function AdminInventoryDetailPage() {
 
   if (!unit) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Inventory Unit Not Found</p>
           <Button render={<Link href="/admin/inventory" />}>Back to Inventory</Button>
@@ -51,8 +51,8 @@ export default function AdminInventoryDetailPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <PlatformBadge platform={unit.platform} size="md" />
@@ -88,7 +88,7 @@ export default function AdminInventoryDetailPage() {
               ].map(([label, val, isSecret]) => (
                 <div
                   key={String(label)}
-                  className="border border-sidebar-border bg-secondary/40 p-3"
+                  className="rounded-xl border border-border/70 bg-sand/60 p-3"
                 >
                   <span className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
                     {label}
@@ -107,8 +107,8 @@ export default function AdminInventoryDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="h-fit border border-border/70">
+          <CardHeader>
             <CardTitle>Assignment & Metadata</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">

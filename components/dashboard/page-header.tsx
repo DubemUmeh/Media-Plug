@@ -17,24 +17,26 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border border-[#E5DDD1] border-b-2 border-b-[oklch(65.33%_0.2227_34.41)]/75 bg-gradient-to-r from-[#FFF7F3] via-card to-[#F7F2E9] p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6",
+        "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
         className
       )}
     >
-      <div className="space-y-1.5">
+      <div className="min-w-0 space-y-1">
         {eyebrow ? (
-          <span className="inline-block border border-[#F3CFC0] bg-[#FFF1EB] px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-[oklch(56%_0.20_34.41)] uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.14em] text-brand uppercase">
             {eyebrow}
-          </span>
+          </p>
         ) : null}
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {title}
         </h1>
         {description ? (
           <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </div>
   );
 }

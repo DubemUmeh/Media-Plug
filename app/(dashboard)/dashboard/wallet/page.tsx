@@ -31,7 +31,7 @@ export default function CustomerWalletPage() {
         title="Wallet & Funding"
         description="Manage your MediaPlugs escrow balance. Only webhook-verified deposits are credited to your available balance."
         actions={
-          <Button render={<Link href="/dashboard/wallet/deposit" />}>
+          <Button variant="brand" render={<Link href="/dashboard/wallet/deposit" />}>
             <Plus className="size-3.5" />
             Fund Wallet
           </Button>
@@ -44,6 +44,7 @@ export default function CustomerWalletPage() {
           value={activeCustomer.walletBalance}
           format="currency"
           icon={Wallet}
+          tone="orange"
           accent={activeCustomer.walletStatus}
           hint="Ready for instant account checkout"
         />
@@ -52,6 +53,7 @@ export default function CustomerWalletPage() {
           value={activeCustomer.totalDeposits}
           format="currency"
           icon={ArrowDownLeft}
+          tone="main"
           hint="Verified deposits credited"
         />
         <KpiCard
@@ -59,13 +61,14 @@ export default function CustomerWalletPage() {
           value={activeCustomer.totalSpending}
           format="currency"
           icon={ArrowUpRight}
+          tone="quaternary"
           hint="Account purchases & escrow"
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-[#FF6B00]/25 bg-[#FFF7ED] dark:bg-[#FF6B00]/10">
+          <CardHeader>
             <CardTitle>Wallet Funding History</CardTitle>
             <CardDescription>
               Deposit attempts via Bachs_HQ and Flutterwave with verification status
@@ -79,7 +82,7 @@ export default function CustomerWalletPage() {
           <CardContent>
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                   <TableHead>Payment Ref</TableHead>
                   <TableHead>Provider</TableHead>
                   <TableHead>Amount</TableHead>
@@ -88,8 +91,8 @@ export default function CustomerWalletPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {myPayments.map((pay) => (
-                  <TableRow key={pay.id}>
+                {myPayments.map((pay, i) => (
+                  <TableRow key={pay.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                     <TableCell className="font-mono text-xs font-semibold">
                       {pay.paymentRef}
                     </TableCell>
@@ -110,8 +113,8 @@ export default function CustomerWalletPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Recent Wallet Activity</CardTitle>
             <CardDescription>Credits, debits, and pending funding entries</CardDescription>
             <CardAction>
@@ -123,7 +126,7 @@ export default function CustomerWalletPage() {
           <CardContent>
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                   <TableHead>Reference</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Amount</TableHead>
@@ -131,8 +134,8 @@ export default function CustomerWalletPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {myTxns.slice(0, 6).map((txn) => (
-                  <TableRow key={txn.id}>
+                {myTxns.slice(0, 6).map((txn, i) => (
+                  <TableRow key={txn.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                     <TableCell className="font-mono text-xs font-semibold">
                       <Link
                         href={`/dashboard/transactions/${txn.id}`}
@@ -147,7 +150,7 @@ export default function CustomerWalletPage() {
                     <TableCell
                       className={
                         txn.direction === "credit"
-                          ? "font-semibold text-emerald-700 tabular-nums"
+                          ? "font-semibold text-[#128C7E] tabular-nums"
                           : "font-semibold text-foreground tabular-nums"
                       }
                     >

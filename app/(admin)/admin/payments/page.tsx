@@ -52,7 +52,7 @@ export default function AdminPaymentsPage() {
         }
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-2">
           <Select value={providerFilter} onValueChange={(v) => setProviderFilter(v ?? "all")}>
             <SelectTrigger className="w-full">
@@ -79,8 +79,8 @@ export default function AdminPaymentsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Payment Gateway Records ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>

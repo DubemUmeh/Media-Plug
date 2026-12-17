@@ -26,15 +26,18 @@ export default function CustomerWalletDepositPage() {
 
   const parsedAmount = Number(amount);
 
-  const handleInitiate = (e: React.FormEvent) => {
+  const handleInitiate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = initiateDeposit(parsedAmount, provider);
+    const res = await initiateDeposit(parsedAmount, provider);
     if (!res.ok) {
       setError(res.error ?? "Could not initiate deposit.");
       return;
     }
     setError(null);
     setInitiatedPayment(res.payment ?? null);
+    if (res.checkoutUrl) {
+      window.location.href = res.checkoutUrl;
+    }
   };
 
   return (
@@ -42,7 +45,7 @@ export default function CustomerWalletDepositPage() {
       <PageHeader
         eyebrow="Wallet Funding"
         title="Fund Your MediaPlugs Wallet"
-        description="Initiate a wallet deposit via Bachs_HQ or Flutterwave. Funds are credited only after verified provider webhook confirmation."
+        description="Initiate a wallet deposit via Bachs HQ. Funds are credited only after verified provider webhook confirmation."
         actions={
           <Button variant="outline" render={<Link href="/dashboard/wallet" />}>
             <ArrowLeft className="size-3.5" />
@@ -52,8 +55,8 @@ export default function CustomerWalletDepositPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <CardTitle>Initiate Wallet Deposit</CardTitle>
             <CardDescription>
               Limits: {formatCurrency(settings.payments.minDepositUsd)} –{" "}
@@ -70,8 +73,8 @@ export default function CustomerWalletDepositPage() {
               ) : null}
 
               {initiatedPayment ? (
-                <Alert className="border-sky-500/40 bg-sky-500/5">
-                  <Clock className="size-4 text-sky-700" />
+                <Alert className="border-[#015C67]/40 bg-[#0E5E6F]/10">
+                  <Clock className="size-4 text-[#015C67]" />
                   <AlertTitle>
                     Deposit Initiated — Awaiting Provider Verification ({initiatedPayment.paymentRef})
                   </AlertTitle>
@@ -124,16 +127,16 @@ export default function CustomerWalletDepositPage() {
                     disabled={!settings.payments.bachsHqEnabled}
                     onClick={() => setProvider("Bachs_HQ")}
                     className={cn(
-                      "flex flex-col gap-1.5 border p-4 text-left transition-colors",
+                      "flex flex-col gap-1.5 rounded-xl border p-4 text-left transition-colors",
                       provider === "Bachs_HQ"
-                        ? "border-foreground bg-secondary/70"
-                        : "border-sidebar-border hover:bg-muted/40",
+                        ? "border-foreground bg-sand/80 shadow-card"
+                        : "border-border/70 hover:bg-sand/45",
                       !settings.payments.bachsHqEnabled && "cursor-not-allowed opacity-50"
                     )}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-heading text-sm font-semibold">Bachs_HQ</span>
-                      <span className="border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-700 uppercase">
+                      <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-success-foreground uppercase dark:text-success">
                         Primary
                       </span>
                     </div>
@@ -144,20 +147,21 @@ export default function CustomerWalletDepositPage() {
 
                   <button
                     type="button"
-                    disabled={!settings.payments.flutterwaveEnabled}
+                    disabled
+                    title="Not configured — Bachs HQ is the payment provider"
                     onClick={() => setProvider("Flutterwave")}
                     className={cn(
-                      "flex flex-col gap-1.5 border p-4 text-left transition-colors",
+                      "flex flex-col gap-1.5 rounded-xl border p-4 text-left transition-colors",
                       provider === "Flutterwave"
-                        ? "border-foreground bg-secondary/70"
-                        : "border-sidebar-border hover:bg-muted/40",
+                        ? "border-foreground bg-sand/80 shadow-card"
+                        : "border-border/70 hover:bg-sand/45",
                       !settings.payments.flutterwaveEnabled && "cursor-not-allowed opacity-50"
                     )}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-heading text-sm font-semibold">Flutterwave</span>
-                      <span className="border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        Secondary
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                        Not configured
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -167,7 +171,7 @@ export default function CustomerWalletDepositPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full sm:w-auto">
+              <Button type="submit" variant="brand" className="w-full sm:w-auto">
                 <CreditCard className="size-3.5" />
                 Proceed to {provider} Checkout
               </Button>
@@ -175,8 +179,8 @@ export default function CustomerWalletDepositPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="h-fit border border-border/70">
+          <CardHeader>
             <CardTitle>Deposit Summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
@@ -201,9 +205,9 @@ export default function CustomerWalletDepositPage() {
               <StatusBadge status={initiatedPayment?.status ?? "pending_verification"} />
             </div>
 
-            <div className="border-t border-sidebar-border pt-3 text-muted-foreground">
+            <div className="border-t border-border/70 pt-3 text-muted-foreground">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#128C7E]" />
                 <p>
                   Only verified provider webhooks credit your wallet. Unverified or failed attempts
                   never alter your available balance.
@@ -212,7 +216,7 @@ export default function CustomerWalletDepositPage() {
             </div>
 
             {initiatedPayment ? (
-              <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-emerald-800">
+              <div className="flex items-center gap-2 rounded-xl bg-success/10 p-2.5 text-success-foreground dark:text-success">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>Recorded in your wallet funding history.</span>
               </div>

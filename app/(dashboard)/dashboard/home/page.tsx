@@ -8,6 +8,7 @@ import {
   Plus,
   ShoppingBag,
   Store,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -72,7 +73,8 @@ export default function CustomerHomePage() {
       <PageHeader
         eyebrow={`Customer Account · ${activeCustomer.country}`}
         title={`Welcome back, ${activeCustomer.name}`}
-        description={`${activeCustomer.email} · Verified Escrow Buyer since ${formatDate(activeCustomer.registeredAt)}`}
+        // description={`${activeCustomer.email} · Verified Escrow Buyer since ${formatDate(activeCustomer.registeredAt)}`}
+        description=""
         actions={
           <>
             <Button variant="outline" render={<Link href="/dashboard/orders" />}>
@@ -83,7 +85,7 @@ export default function CustomerHomePage() {
               <Plus className="size-3.5" />
               Fund Wallet
             </Button>
-            <Button render={<Link href="/dashboard/shop" />}>
+            <Button variant="brand" render={<Link href="/dashboard/shop" />}>
               <Store className="size-3.5" />
               Browse Accounts
             </Button>
@@ -91,42 +93,42 @@ export default function CustomerHomePage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Wallet Balance"
           value={activeCustomer.walletBalance}
           format="currency"
           icon={Wallet}
+          tone="orange"
           hint={`Total deposited: ${formatCurrency(activeCustomer.totalDeposits)}`}
           accent={activeCustomer.walletStatus}
-          className="border-[#F2C9B8] border-b-2 border-b-[oklch(65.33%_0.2227_34.41)] bg-gradient-to-br from-[#FFF5EF] to-card"
         />
         <KpiCard
           label="Purchased Accounts"
           value={customerAccounts.length}
           icon={History}
+          tone="teal"
           hint="Delivered & in-escrow assets"
-          className="bg-gradient-to-br from-card to-[#FAF7F2]"
         />
         <KpiCard
           label="Total Orders"
           value={customerOrders.length}
           icon={ShoppingBag}
+          tone="main"
           hint={`Lifetime spend: ${formatCurrency(activeCustomer.totalSpending)}`}
-          className="bg-gradient-to-br from-card to-[#FAF7F2]"
         />
         <KpiCard
           label="Pending Orders"
           value={pendingOrders.length}
           icon={Clock}
+          tone="amber"
           hint="Awaiting transfer completion"
-          className="bg-gradient-to-br from-card to-[#FAF7F2]"
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-7">
-        <Card className="border border-sidebar-border lg:col-span-4">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-4">
+          <CardHeader>
             <CardTitle>Wallet & Purchase Activity</CardTitle>
             <CardDescription>
               Monthly wallet funding vs. social account acquisitions
@@ -170,8 +172,9 @@ export default function CustomerHomePage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border lg:col-span-3">
-          <CardHeader className="border-b border-sidebar-border">
+        <div className="flex flex-col gap-4 lg:col-span-3">
+        <Card className="border-[#FDE68A]/60 bg-[#FFF7ED] dark:bg-[#FF6B00]/10">
+          <CardHeader>
             <CardTitle>Recently Purchased Accounts</CardTitle>
             <CardDescription>
               Quick access to your delivered & escrow-protected social handles
@@ -197,7 +200,7 @@ export default function CustomerHomePage() {
                 <Link
                   key={acc.id}
                   href={`/dashboard/account-history/${acc.id}`}
-                  className="flex items-center justify-between gap-3 border border-sidebar-border p-3 transition-colors hover:bg-muted/50"
+                  className="flex items-center justify-between gap-3 rounded-xl p-3 transition-colors hover:bg-sand/45"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
@@ -216,11 +219,30 @@ export default function CustomerHomePage() {
             )}
           </CardContent>
         </Card>
+
+        <Card className="border-0 bg-linear-to-br from-[#FF6B00] to-[#FA5A15] text-white shadow-elegant">
+          <CardContent className="p-5">
+            <TrendingUp className="mb-3 size-8 opacity-80" />
+            <h3 className="mb-1 font-semibold text-white">Escrow-protected marketplace</h3>
+            <p className="mb-4 text-sm text-white/80">
+              Every account purchase is held in escrow until credentials are delivered and verified.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full border-0 bg-white text-[#1A1A1A] hover:bg-[#FFF7ED]"
+              render={<Link href="/dashboard/shop" />}
+            >
+              Browse Accounts
+            </Button>
+          </CardContent>
+        </Card>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-[#015C67]/25 bg-[#0B4B5A]/10">
+          <CardHeader>
             <CardTitle>Recent Orders</CardTitle>
             <CardDescription>Latest account orders and escrow delivery states</CardDescription>
             <CardAction>
@@ -267,8 +289,8 @@ export default function CustomerHomePage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-[#FDE68A] bg-[#FFFBEB] dark:bg-[#FDE68A]/15">
+          <CardHeader>
             <CardTitle>Recent Transactions</CardTitle>
             <CardDescription>Wallet deposits, account purchases, and refunds</CardDescription>
             <CardAction>
@@ -309,7 +331,7 @@ export default function CustomerHomePage() {
                     <TableCell
                       className={
                         txn.direction === "credit"
-                          ? "font-medium text-emerald-700 tabular-nums"
+                          ? "font-medium text-[#128C7E] tabular-nums"
                           : "font-medium text-foreground tabular-nums"
                       }
                     >

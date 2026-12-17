@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { authClient } from "@/lib/auth/auth-client";
 
 function ForgotPasswordContent() {
   const searchParams = useSearchParams();
@@ -23,17 +24,19 @@ function ForgotPasswordContent() {
   const [resetDone, setResetDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleRequestMagic = (e: React.FormEvent) => {
+  const handleRequestMagic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
       setError("Please enter the email address associated with your account.");
       return;
     }
     setError(null);
+    const res = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/forgot-password" });
+    if (res.error && process.env.NEXT_PUBLIC_DEMO_FALLBACK !== "true") { setError(res.error.message ?? "Could not send reset email."); return; }
     setMagicSent(true);
   };
 
-  const handleResetPassword = (e: React.FormEvent) => {
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
       setError("Your new password must be at least 8 characters long.");
@@ -44,6 +47,8 @@ function ForgotPasswordContent() {
       return;
     }
     setError(null);
+    const res = await authClient.resetPassword({ token: magicToken ?? "", newPassword });
+    if (res.error && process.env.NEXT_PUBLIC_DEMO_FALLBACK !== "true") { setError(res.error.message ?? "This reset link is invalid or expired."); return; }
     setResetDone(true);
   };
 
@@ -170,13 +175,6 @@ function ForgotPasswordContent() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => router.push("/forgot-password?token=mp_magic_demo")}
-            className="h-11 w-full rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-[#141414] transition hover:bg-neutral-50 cursor-pointer"
-          >
-            Preview magic URL: Enter new password
-          </button>
 
           <button
             type="button"

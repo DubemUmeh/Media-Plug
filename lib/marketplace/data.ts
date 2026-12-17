@@ -4,6 +4,7 @@ import type {
   InventoryAccount,
   MarketplaceNotification,
   Order,
+  OrderMessage,
   PaymentRecord,
   PlatformInfo,
   PlatformSettingsState,
@@ -86,7 +87,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Organic US/UK audience built since 2019 with clean strike history, active Reels reach, and verified Original Email (OGE) transfer included via MediaPlugs escrow.",
     price: 490,
     availability: "available",
-    stockCount: 2,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-12T10:15:00Z",
     specs: {
@@ -109,7 +110,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "TikTok Creator Rewards Program eligible account focused on AI productivity tools and desk setups. Clean analytics, zero community guideline warnings.",
     price: 540,
     availability: "available",
-    stockCount: 2,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-15T14:20:00Z",
     specs: {
@@ -131,8 +132,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       "Full YPP-approved channel with AdSense transfer readiness, high-CPM Tier-1 English audience, and clean copyright standing.",
     price: 1180,
-    availability: "low_stock",
-    stockCount: 1,
+    availability: "available",
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-18T09:00:00Z",
     specs: {
@@ -155,7 +156,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "High-trust 2017 vintage X account with consistent thread impressions, clean handle history, and original registration email.",
     price: 340,
     availability: "available",
-    stockCount: 2,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-20T16:40:00Z",
     specs: {
@@ -178,7 +179,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Curated boutique hotels and culinary reels page with strong save-to-share ratio and brand collab inbox history.",
     price: 680,
     availability: "available",
-    stockCount: 1,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-22T11:10:00Z",
     specs: {
@@ -201,7 +202,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Fast-growing entertainment clip page with daily FYP traction and clean TikTok Shop affiliate readiness.",
     price: 260,
     availability: "available",
-    stockCount: 2,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-24T08:30:00Z",
     specs: {
@@ -224,7 +225,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Active gaming channel with 4.2M+ Shorts views in the last 90 days. Ideal for gaming brands and creators.",
     price: 660,
     availability: "available",
-    stockCount: 1,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-26T13:00:00Z",
     specs: {
@@ -247,7 +248,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Established Telegram broadcast channel with full creator ownership transfer and clean bot-free subscriber base.",
     price: 310,
     availability: "available",
-    stockCount: 1,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-28T17:20:00Z",
     specs: {
@@ -270,7 +271,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "In-stream ads eligible Facebook page with active recipe video engagement and full Business Manager transfer.",
     price: 240,
     availability: "available",
-    stockCount: 1,
+    stockCount: 50,
     status: "published",
     createdAt: "2026-11-30T10:05:00Z",
     specs: {
@@ -292,8 +293,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       "Developer-focused X account with high bookmark rate on AI & coding threads. Ideal for SaaS launch distribution.",
     price: 230,
-    availability: "sold_out",
-    stockCount: 0,
+    availability: "available",
+    stockCount: 50,
     status: "published",
     createdAt: "2026-12-01T12:00:00Z",
     specs: {
@@ -316,7 +317,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       "Clean Threads identity linked to an aged Instagram shell with strong organic conversation engagement.",
     price: 195,
     availability: "available",
-    stockCount: 1,
+    stockCount: 50,
     status: "draft",
     createdAt: "2026-12-03T15:45:00Z",
     specs: {
@@ -524,6 +525,55 @@ export const INITIAL_INVENTORY: InventoryAccount[] = [
   },
 ];
 
+/**
+ * Generated shop variants: 10 available vault units per product so the
+ * shop can surface several variant cards per listing (5 by default,
+ * 10 under a platform filter) and pagination has something to page over.
+ * DB seeding tops every product up to 50 units (see scripts/seed.ts).
+ */
+function parseFollowersBase(raw: string): number {
+  const m = raw.replace(/,/g, "").match(/([\d.]+)\s*([KkMm])?/);
+  if (!m) return 0;
+  const base = parseFloat(m[1]);
+  return Math.round(base * (m[2]?.toLowerCase() === "m" ? 1_000_000 : m[2] ? 1_000 : 1));
+}
+
+INITIAL_INVENTORY.push(
+  ...INITIAL_PRODUCTS.flatMap((p) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      const handle = `@${p.platform}_${p.id.replace("prod-", "")}_${n}`;
+      const baseFollowers = parseFollowersBase(p.specs.followers);
+      const followersCount = Math.round(baseFollowers * (0.92 + ((i * 7) % 5) * 0.04));
+      const ageYear = parseInt(p.specs.accountAge, 10);
+      const unit: InventoryAccount = {
+        id: `inv-gen-${p.id.replace("prod-", "")}-${n}`,
+        productId: p.id,
+        productTitle: p.title,
+        platform: p.platform,
+        handle,
+        followersCount,
+        accountAgeYear: Number.isFinite(ageYear) ? ageYear : 2020,
+        country: p.specs.country,
+        ogeIncluded: p.specs.originalEmail,
+        status: "available",
+        addedAt: "2026-12-01T00:00:00Z",
+        specsSummary: `${p.specs.niche} · ${p.specs.followers} followers`,
+        credentials: {
+          username: handle.replace(/^@/, ""),
+          loginEmail: "",
+          password: "SeedVariant#50!",
+          originalEmail: "",
+          originalEmailPassword: "",
+          twoFactorBackupCodes: [],
+          recoveryNotes: "Seed-generated variant unit.",
+        },
+      };
+      return unit;
+    })
+  )
+);
+
 export const INITIAL_CUSTOMERS: Customer[] = [
   {
     id: "cust-amara",
@@ -599,6 +649,21 @@ export const INITIAL_CUSTOMERS: Customer[] = [
     walletStatus: "active",
     lastWalletActivity: "2026-12-06T09:50:00Z",
     country: "Sweden",
+  },
+  {
+    id: "cust-raphael",
+    name: "Raphael Umeh",
+    email: "umehraphael36@gmail.com",
+    phone: "",
+    registeredAt: "2026-12-17T09:00:00Z",
+    walletBalance: 0,
+    totalDeposits: 0,
+    totalSpending: 0,
+    totalOrders: 0,
+    status: "active",
+    walletStatus: "active",
+    lastWalletActivity: "2026-12-17T09:00:00Z",
+    country: "Nigeria",
   },
 ];
 
@@ -1080,6 +1145,36 @@ export const INITIAL_NOTIFICATIONS: MarketplaceNotification[] = [
     createdAt: "2026-12-06T09:10:00Z",
     read: false,
     link: "/admin/payments/pay-7004",
+  },
+];
+
+export const INITIAL_MESSAGES: OrderMessage[] = [
+  {
+    id: "msg-9001-1",
+    orderId: "ord-9001",
+    senderId: "admin@mediaplugs.io",
+    senderRole: "admin",
+    body: "Payment confirmed — your account is ready. Login details:\nUsername: threadcraft.daily\nPassword: KM!94#ThreadVault_2026\nOriginal Email (OGE): threadcraft.oge@klakvault.io\nOGE Password: OGE#8821_VaultMail!\n2FA backup codes: 4829-1920, 7741-0032, 9182-5510, 3301-8472\nInstructions: Change the OGE recovery phone and enable hardware 2FA within 24 hours of transfer.",
+    isCredentials: true,
+    createdAt: "2026-11-25T15:05:00Z",
+  },
+  {
+    id: "msg-9001-2",
+    orderId: "ord-9001",
+    senderId: "cust-amara",
+    senderRole: "customer",
+    body: "Received, thank you — logged in successfully and changed the recovery phone.",
+    isCredentials: false,
+    createdAt: "2026-11-25T15:22:00Z",
+  },
+  {
+    id: "msg-9003-1",
+    orderId: "ord-9003",
+    senderId: "admin@mediaplugs.io",
+    senderRole: "admin",
+    body: "Payment confirmed for this order. We are preparing the account and will post the login details and transfer instructions in this thread as soon as the vault unit is assigned.",
+    isCredentials: false,
+    createdAt: "2026-12-02T10:10:00Z",
   },
 ];
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { adminAuthClient } from "@/lib/auth/admin-auth-client";
 import { formatCurrency, formatDateTime } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -49,13 +50,14 @@ export default function AdminWalletDetailPage() {
   const [direction, setDirection] = useState<"credit" | "debit">("credit");
   const [amount, setAmount] = useState("50");
   const [reason, setReason] = useState("");
-  const [authorizedBy, setAuthorizedBy] = useState("admin@MediaPlugs.io");
+  const { data: adminSession } = adminAuthClient.useSession();
+  const [authorizedBy, setAuthorizedBy] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   if (!customer) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Customer Wallet Not Found</p>
           <Button render={<Link href="/admin/wallets" />}>Back to Wallets</Button>
@@ -66,13 +68,13 @@ export default function AdminWalletDetailPage() {
 
   const walletLedger = transactions.filter((t) => t.customerId === customer.id);
 
-  const handleAdjust = () => {
-    const res = adjustCustomerWallet({
+  const handleAdjust = async () => {
+    const res = await adjustCustomerWallet({
       customerId: customer.id,
       amount: Number(amount),
       direction,
       reason,
-      authorizedBy,
+      authorizedBy: authorizedBy.trim() || adminSession?.user?.email || "",
     });
     if (!res.ok) {
       setError(res.error ?? "Adjustment failed.");
@@ -99,8 +101,8 @@ export default function AdminWalletDetailPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <CardTitle>Wallet Ledger ({walletLedger.length})</CardTitle>
           </CardHeader>
           <CardContent>
@@ -153,8 +155,8 @@ export default function AdminWalletDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="h-fit border border-border/70">
+          <CardHeader>
             <div className="flex items-center gap-2 text-emerald-700">
               <ShieldCheck className="size-4" />
               <span className="text-[11px] font-semibold tracking-wider uppercase">
@@ -213,6 +215,7 @@ export default function AdminWalletDetailPage() {
                 id="adj-auth"
                 value={authorizedBy}
                 onChange={(e) => setAuthorizedBy(e.target.value)}
+                placeholder={adminSession?.user?.email ?? "Authorizing administrator email"}
                 required
               />
             </div>

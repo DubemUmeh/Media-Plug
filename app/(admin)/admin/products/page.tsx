@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Edit, Eye, Plus, Search, Trash2 } from "lucide-react";
+import { Edit, Plus, Search, Trash2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatCurrency, formatDate, PLATFORM_LABELS } from "@/lib/marketplace/format";
 import type { PlatformId } from "@/lib/marketplace/types";
@@ -79,7 +79,7 @@ export default function AdminProductsPage() {
         </Alert>
       ) : null}
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -116,8 +116,8 @@ export default function AdminProductsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Listings ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
@@ -129,6 +129,7 @@ export default function AdminProductsPage() {
                 <TableHead>Category</TableHead>
                 <TableHead>Price</TableHead>
                 <TableHead>Availability</TableHead>
+                <TableHead>Accounts Available</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -148,6 +149,9 @@ export default function AdminProductsPage() {
                   <TableCell>
                     <StatusBadge status={p.availability} />
                   </TableCell>
+                  <TableCell className="font-semibold tabular-nums">
+                    {p.stockCount}
+                  </TableCell>
                   <TableCell>
                     <StatusBadge status={p.status} />
                   </TableCell>
@@ -157,12 +161,12 @@ export default function AdminProductsPage() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       <Button
-                        size="icon-xs"
-                        variant="ghost"
+                        size="xs"
+                        variant="outline"
                         render={<Link href={`/admin/products/${p.id}`} />}
                         title="View"
                       >
-                        <Eye className="size-3.5" />
+                        Details
                       </Button>
                       <Button
                         size="icon-xs"
@@ -200,8 +204,8 @@ export default function AdminProductsPage() {
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction
-                              onClick={() => {
-                                const res = deleteProduct(p.id);
+                              onClick={async () => {
+                                const res = await deleteProduct(p.id);
                                 setActionError(res.ok ? null : (res.error ?? null));
                               }}
                             >

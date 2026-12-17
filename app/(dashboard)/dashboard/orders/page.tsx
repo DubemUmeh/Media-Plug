@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useUrlState } from "@/hooks/use-url-state";
 import { formatCurrency, formatDate } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PlatformBadge } from "@/components/dashboard/platform-badge";
@@ -27,11 +28,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+// Captured once at module load (render must stay pure); date filters only need day granularity.
+const ORDERS_NOW_MS = Date.now();
+
 export default function CustomerOrdersPage() {
   const { orders, activeCustomer } = useMarketplace();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState("all");
+  const [search, setSearch] = useUrlState("q", "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "all");
+  const [dateFilter, setDateFilter] = useUrlState("date", "all");
 
   const customerOrders = useMemo(
     () => orders.filter((o) => o.customerId === activeCustomer.id),
@@ -40,7 +44,7 @@ export default function CustomerOrdersPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const now = Date.now();
+    const now = ORDERS_NOW_MS;
     return customerOrders.filter((o) => {
       if (statusFilter !== "all" && o.orderStatus !== statusFilter) return false;
       if (dateFilter === "7d") {
@@ -72,7 +76,7 @@ export default function CustomerOrdersPage() {
         }
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -109,8 +113,8 @@ export default function CustomerOrdersPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-[#0B4B5A]/25 bg-[#0B4B5A]/10">
+        <CardHeader>
           <CardTitle>Orders ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
@@ -121,7 +125,7 @@ export default function CustomerOrdersPage() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                   <TableHead>Order Ref</TableHead>
                   <TableHead>Product Purchased</TableHead>
                   <TableHead>Date</TableHead>
@@ -133,8 +137,8 @@ export default function CustomerOrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((order) => (
-                  <TableRow key={order.id}>
+                {filtered.map((order, i) => (
+                  <TableRow key={order.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                     <TableCell className="font-mono text-xs font-semibold">
                       {order.reference}
                     </TableCell>
@@ -165,8 +169,7 @@ export default function CustomerOrdersPage() {
                         variant="outline"
                         render={<Link href={`/dashboard/orders/${order.id}`} />}
                       >
-                        View
-                        <ArrowRight className="size-3" />
+                        Details
                       </Button>
                     </TableCell>
                   </TableRow>

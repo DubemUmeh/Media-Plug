@@ -20,7 +20,7 @@ export default function CustomerTransactionDetailPage() {
 
   if (!txn) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Transaction Not Found</p>
           <Button render={<Link href="/dashboard/transactions" />}>
@@ -45,40 +45,40 @@ export default function CustomerTransactionDetailPage() {
         }
       />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Transaction Receipt</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3 text-xs">
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Reference</span>
               <span className="font-mono font-semibold">{txn.reference}</span>
             </div>
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Transaction Type</span>
               <span className="font-semibold capitalize">{txn.type.replace(/_/g, " ")}</span>
             </div>
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Payment Provider</span>
               <span className="font-semibold">{txn.provider ?? "Internal Wallet"}</span>
             </div>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Amount</span>
               <span className="font-heading text-lg font-semibold tabular-nums">
                 {txn.direction === "credit" ? "+" : "-"}
                 {formatCurrency(txn.amount)}
               </span>
             </div>
-            <div className="flex items-center justify-between border-b border-sidebar-border pb-2">
+            <div className="flex items-center justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Status</span>
               <StatusBadge status={txn.status} />
             </div>
             {txn.orderId ? (
-              <div className="flex justify-between border-b border-sidebar-border pb-2">
+              <div className="flex justify-between border-b border-border/70 pb-2">
                 <span className="text-muted-foreground">Linked Order</span>
                 <Link
                   href={`/dashboard/orders/${txn.orderId}`}

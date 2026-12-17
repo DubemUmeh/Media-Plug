@@ -1,8 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+
+/**
+ * Settings sub-navigation as URL-encoded tabs: section links point at the
+ * settings base route with ?tab=<section> (e.g. /dashboard/settings?tab=profile),
+ * while the direct routes (/dashboard/settings/profile) keep working and
+ * still highlight correctly via the pathname fallback.
+ */
+function tabHref(href: string): string {
+  const segments = href.split("/").filter(Boolean);
+  const last = segments[segments.length - 1];
+  if (last === "settings") return href; // overview tab = base route, no param
+  const base = href.slice(0, href.length - last.length - 1);
+  return `${base}?tab=${encodeURIComponent(last)}`;
+}
+
+function itemTab(href: string): string | null {
+  const segments = href.split("/").filter(Boolean);
+  const last = segments[segments.length - 1];
+  return last === "settings" ? null : last;
+}
 
 export function SettingsSubnav({
   items,
@@ -10,19 +30,28 @@ export function SettingsSubnav({
   items: { label: string; href: string }[];
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+
   return (
-    <nav className="flex flex-wrap gap-1 border border-sidebar-border bg-card p-1.5">
+    <nav
+      aria-label="Settings sections"
+      className="flex flex-wrap gap-1 overflow-x-auto rounded-2xl border border-[#0B4B5A]/25 bg-[#0B4B5A]/10 p-1.5 shadow-card backdrop-blur-sm"
+    >
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active = tabParam
+          ? tabParam === itemTab(item.href)
+          : pathname === item.href;
         return (
           <Link
             key={item.href}
-            href={item.href}
+            href={tabHref(item.href)}
+            aria-current={active ? "page" : undefined}
             className={cn(
-              "px-3.5 py-2 text-xs font-semibold tracking-wider uppercase transition-colors",
+              "rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors",
               active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "bg-brand text-brand-foreground shadow-card"
+                : "text-muted-foreground hover:bg-sand hover:text-foreground"
             )}
           >
             {item.label}

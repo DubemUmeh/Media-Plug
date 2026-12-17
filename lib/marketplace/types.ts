@@ -211,6 +211,17 @@ export interface MarketplaceNotification {
   link?: string;
 }
 
+/** One message in an order's admin↔customer thread (login details / instructions). */
+export interface OrderMessage {
+  id: string;
+  orderId: string;
+  senderId: string;
+  senderRole: "customer" | "admin" | "super_admin";
+  body: string;
+  isCredentials: boolean;
+  createdAt: string;
+}
+
 export interface SupportTicket {
   id: string;
   subject: string;
@@ -226,7 +237,7 @@ export interface StaffMember {
   email: string;
   role: "Super Admin" | "Operations Manager" | "Finance & Compliance" | "Support Agent";
   permissions: string[];
-  status: "active" | "invited";
+  status: "active" | "invited" | "suspended" | "cancelled";
   lastActive: string;
 }
 

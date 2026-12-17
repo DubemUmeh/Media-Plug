@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
@@ -9,6 +10,7 @@ import {
   CreditCard,
   FolderTree,
   LayoutDashboard,
+  MessageSquare,
   Package,
   Settings,
   ShoppingCart,
@@ -24,7 +26,11 @@ export default function AdminDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const { orders, notifications } = useMarketplace();
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+    return <>{children}</>;
+  }
   const pendingCount = orders.filter(
     (o) => o.orderStatus === "pending" || o.orderStatus === "processing"
   ).length;
@@ -45,6 +51,11 @@ export default function AdminDashboardLayout({
           href: "/admin/orders",
           icon: ShoppingCart,
           badge: pendingCount > 0 ? pendingCount : undefined,
+        },
+        {
+          title: "Messages",
+          href: "/admin/messages",
+          icon: MessageSquare,
         },
       ],
     },
@@ -74,9 +85,11 @@ export default function AdminDashboardLayout({
 
   return (
     <AdminRoleGuard>
-      <DashboardShell area="admin" navGroups={navGroups}>
-        {children}
-      </DashboardShell>
+      <Suspense fallback={<div className="min-h-screen bg-sand/45" />}>
+        <DashboardShell area="admin" navGroups={navGroups}>
+          {children}
+        </DashboardShell>
+      </Suspense>
     </AdminRoleGuard>
   );
 }

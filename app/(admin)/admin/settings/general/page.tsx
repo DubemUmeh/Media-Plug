@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -19,7 +21,7 @@ export default function AdminGeneralSettingsPage() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings({ general: form });
-    setSaved(true);
+    toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
 
@@ -32,8 +34,8 @@ export default function AdminGeneralSettingsPage() {
       />
       <SettingsSubnav items={ADMIN_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Platform Configuration</CardTitle>
         </CardHeader>
         <CardContent>

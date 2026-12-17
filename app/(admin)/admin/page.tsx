@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
   Boxes,
   CheckCircle2,
@@ -70,6 +71,10 @@ export default function AdminOverviewPage() {
     .filter((p) => p.status === "verified")
     .reduce((sum, p) => sum + p.amount, 0);
 
+  const actionRequired = orders.filter(
+    (o) => o.orderStatus === "pending" || o.orderStatus === "processing"
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -87,28 +92,29 @@ export default function AdminOverviewPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <KpiCard label="Total Customers" value={customers.length} icon={Users} />
-        <KpiCard label="Product Listings" value={products.length} icon={Package} />
-        <KpiCard label="Available Inventory" value={availableInventory} icon={Boxes} />
-        <KpiCard label="Total Sales" value={totalSales} format="currency" icon={DollarSign} />
+        <KpiCard label="Total Customers" value={customers.length} icon={Users} tone="teal" />
+        <KpiCard label="Product Listings" value={products.length} icon={Package} tone="main" />
+        <KpiCard label="Available Inventory" value={availableInventory} icon={Boxes} tone="green" />
+        <KpiCard label="Total Sales" value={totalSales} format="currency" icon={DollarSign} tone="orange" />
         <KpiCard
           label="Verified Deposits"
           value={totalWalletDeposits}
           format="currency"
           icon={Wallet}
+          tone="main"
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Total Orders" value={orders.length} icon={ShoppingCart} />
-        <KpiCard label="Pending / Processing" value={pendingOrders} icon={Clock} />
-        <KpiCard label="Completed Orders" value={completedOrders} icon={CheckCircle2} />
-        <KpiCard label="Cancelled Orders" value={cancelledOrders} icon={XCircle} />
+        <KpiCard label="Total Orders" value={orders.length} icon={ShoppingCart} tone="deepTeal" />
+        <KpiCard label="Pending / Processing" value={pendingOrders} icon={Clock} tone="amber" />
+        <KpiCard label="Completed Orders" value={completedOrders} icon={CheckCircle2} tone="main" />
+        <KpiCard label="Cancelled Orders" value={cancelledOrders} icon={XCircle} tone="quaternary" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-7">
-        <Card className="border border-sidebar-border lg:col-span-4">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-4">
+          <CardHeader>
             <CardTitle>Sales & Wallet Deposit Volume</CardTitle>
             <CardDescription>Monthly marketplace sales vs. verified deposits</CardDescription>
             <CardAction>
@@ -125,41 +131,42 @@ export default function AdminOverviewPage() {
                 <XAxis dataKey="month" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="sales" fill="var(--color-sales)" radius={0} />
-                <Bar dataKey="deposits" fill="var(--color-deposits)" radius={0} />
+                <Bar dataKey="sales" fill="var(--color-sales)" radius={8} />
+                <Bar dataKey="deposits" fill="var(--color-deposits)" radius={8} />
               </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border lg:col-span-3">
-          <CardHeader className="border-b border-sidebar-border">
+        <div className="flex flex-col gap-4 lg:col-span-3">
+        <Card>
+          <CardHeader>
             <CardTitle>Inventory & Customer Snapshot</CardTitle>
             <CardDescription>Vault stock health & latest signups</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-3 gap-2 border border-[#E5DDD1] bg-[#F7F3EC] p-3 text-center">
-              <div className="border border-emerald-200 bg-emerald-50/70 p-2">
-                <p className="text-[10px] font-semibold tracking-wider text-emerald-800 uppercase">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border/70 bg-sand/50 p-3 text-center">
+              <div className="rounded-xl bg-success/10 p-2">
+                <p className="text-[10px] font-semibold tracking-wider text-success-foreground uppercase dark:text-success">
                   Available
                 </p>
-                <p className="font-heading text-xl font-semibold text-emerald-700">
+                <p className="font-heading text-xl font-semibold text-success-foreground dark:text-success">
                   {availableInventory}
                 </p>
               </div>
-              <div className="border border-amber-200 bg-amber-50/70 p-2">
-                <p className="text-[10px] font-semibold tracking-wider text-amber-800 uppercase">
+              <div className="rounded-xl bg-warning/15 p-2">
+                <p className="text-[10px] font-semibold tracking-wider text-warning-foreground uppercase">
                   Reserved
                 </p>
-                <p className="font-heading text-xl font-semibold text-amber-700">
+                <p className="font-heading text-xl font-semibold text-warning-foreground">
                   {reservedInventory}
                 </p>
               </div>
-              <div className="border border-[#F3CFC0] bg-[#FFF2EC] p-2">
-                <p className="text-[10px] font-semibold tracking-wider text-[oklch(55%_0.20_34.41)] uppercase">
+              <div className="rounded-xl bg-coral/15 p-2">
+                <p className="text-[10px] font-semibold tracking-wider text-coral-foreground uppercase">
                   Sold
                 </p>
-                <p className="font-heading text-xl font-semibold text-[oklch(56%_0.20_34.41)]">
+                <p className="font-heading text-xl font-semibold text-coral-foreground">
                   {soldInventory}
                 </p>
               </div>
@@ -181,7 +188,7 @@ export default function AdminOverviewPage() {
                 <Link
                   key={c.id}
                   href={`/admin/customers/${c.id}`}
-                  className="flex items-center justify-between border border-sidebar-border p-2.5 text-xs hover:bg-muted/50"
+                  className="flex items-center justify-between rounded-xl p-2.5 text-xs transition-colors hover:bg-sand/45"
                 >
                   <div>
                     <p className="font-semibold text-foreground">{c.name}</p>
@@ -193,11 +200,57 @@ export default function AdminOverviewPage() {
             </div>
           </CardContent>
         </Card>
+
+        <Card className={actionRequired.length > 0 ? "border-coral/40" : undefined}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              {actionRequired.length > 0 ? (
+                <AlertCircle className="size-4 text-coral" />
+              ) : null}
+              Action Required
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-1">
+            {actionRequired.length === 0 ? (
+              <div className="flex items-center gap-2 py-2 text-success">
+                <CheckCircle2 className="size-5" />
+                <span className="text-sm font-medium">All caught up!</span>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {actionRequired.slice(0, 4).map((o) => (
+                  <Link
+                    key={o.id}
+                    href={`/admin/orders/${o.id}`}
+                    className="flex items-center gap-2 rounded-xl p-2 text-xs transition-colors hover:bg-coral/10"
+                  >
+                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-coral/20 text-sm">
+                      <ShoppingCart className="size-3 text-coral-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">{o.reference}</p>
+                      <p className="truncate text-muted-foreground capitalize">
+                        {o.orderStatus.replace(/_/g, " ")}
+                      </p>
+                    </div>
+                    <ArrowRight className="ml-auto size-3 text-muted-foreground/70" />
+                  </Link>
+                ))}
+                {actionRequired.length > 4 ? (
+                  <p className="text-center text-xs text-muted-foreground">
+                    +{actionRequired.length - 4} more
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Recent Orders</CardTitle>
             <CardAction>
               <Button size="sm" variant="ghost" render={<Link href="/admin/orders" />}>
@@ -240,8 +293,8 @@ export default function AdminOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Recent Financial Transactions</CardTitle>
             <CardAction>
               <Button size="sm" variant="ghost" render={<Link href="/admin/transactions" />}>

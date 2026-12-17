@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Save } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { PLATFORM_LABELS } from "@/lib/marketplace/format";
@@ -82,18 +83,25 @@ export function InventoryForm({ existing }: { existing?: InventoryAccount }) {
       },
     };
 
-    if (existing) {
-      updateInventoryAccount(existing.id, payload);
-      router.push(`/admin/inventory/${existing.id}`);
-    } else {
-      const created = addInventoryAccount(payload);
-      router.push(`/admin/inventory/${created.id}`);
+    const tid = toast.loading(existing ? "Saving inventory account..." : "Adding inventory account...");
+    try {
+      if (existing) {
+        updateInventoryAccount(existing.id, payload);
+        toast.success("Inventory account updated", { id: tid });
+        router.push(`/admin/inventory/${existing.id}`);
+      } else {
+        const created = addInventoryAccount(payload);
+        toast.success("Inventory account added", { id: tid });
+        router.push(`/admin/inventory/${created.id}`);
+      }
+    } catch {
+      toast.error("Could not save this inventory account. Please try again.", { id: tid });
     }
   };
 
   return (
-    <Card className="border border-sidebar-border">
-      <CardHeader className="border-b border-sidebar-border">
+    <Card className="border border-border/70">
+      <CardHeader>
         <CardTitle>{existing ? "Edit Inventory Account" : "Add Account to Vault"}</CardTitle>
       </CardHeader>
       <CardContent>
@@ -205,12 +213,12 @@ export function InventoryForm({ existing }: { existing?: InventoryAccount }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 border border-sidebar-border p-3">
+          <div className="flex items-center gap-3 rounded-xl border border-border/70 p-3">
             <Switch checked={ogeIncluded} onCheckedChange={(c) => setOgeIncluded(Boolean(c))} />
             <span className="text-xs font-medium">Original Email (OGE) Included in Vault</span>
           </div>
 
-          <div className="space-y-4 border border-sidebar-border bg-secondary/30 p-4">
+          <div className="space-y-4 border border-border/70 bg-sand/60 p-4">
             <p className="text-xs font-semibold tracking-widest uppercase">
               Protected Vault Credentials
             </p>

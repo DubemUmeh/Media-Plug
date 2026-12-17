@@ -18,7 +18,7 @@ export default function AdminProductDetailPage() {
 
   if (!product) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Product Not Found</p>
           <Button render={<Link href="/admin/products" />}>Back to Products</Button>
@@ -50,8 +50,8 @@ export default function AdminProductDetailPage() {
       />
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Listing Specifications</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
@@ -90,8 +90,8 @@ export default function AdminProductDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Assigned Inventory ({linkedInventory.length})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -104,7 +104,7 @@ export default function AdminProductDetailPage() {
                 <Link
                   key={unit.id}
                   href={`/admin/inventory/${unit.id}`}
-                  className="flex items-center justify-between border border-sidebar-border p-3 text-xs hover:bg-muted/50"
+                  className="flex items-center justify-between rounded-xl border border-border/70 p-3 text-xs hover:bg-sand/45"
                 >
                   <div>
                     <p className="font-mono font-semibold">{unit.handle}</p>

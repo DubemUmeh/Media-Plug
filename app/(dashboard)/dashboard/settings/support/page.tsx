@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { CheckCircle2, Mail, Phone, Send } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatDateTime } from "@/lib/marketplace/format";
@@ -31,7 +32,9 @@ export default function CustomerSupportSettingsPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !message.trim()) return;
+    const tid = toast.loading("Sending support request...");
     createSupportTicket({ subject, category, message });
+    toast.success("Support request sent", { id: tid });
     setSubject("");
     setMessage("");
     setSubmitted(true);
@@ -48,8 +51,8 @@ export default function CustomerSupportSettingsPage() {
       <SettingsSubnav items={CUSTOMER_SETTINGS_LINKS} />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="border border-sidebar-border lg:col-span-2">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70 lg:col-span-2">
+          <CardHeader>
             <CardTitle>Submit a Support Request</CardTitle>
             <CardDescription>
               Average escrow response time: under 2 hours
@@ -58,8 +61,8 @@ export default function CustomerSupportSettingsPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               {submitted ? (
-                <Alert className="border-emerald-500/30 bg-emerald-500/5">
-                  <CheckCircle2 className="size-4 text-emerald-700" />
+                <Alert className="border-[#4CAF50]/40 bg-[#E6FFEC]/70">
+                  <CheckCircle2 className="size-4 text-[#128C7E]" />
                   <AlertDescription>
                     Support request created and routed to MediaPlugs Ops.
                   </AlertDescription>
@@ -114,8 +117,8 @@ export default function CustomerSupportSettingsPage() {
         </Card>
 
         <div className="flex flex-col gap-6">
-          <Card className="border border-sidebar-border">
-            <CardHeader className="border-b border-sidebar-border">
+          <Card className="border border-border/70">
+            <CardHeader>
               <CardTitle>Direct Support Channels</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
@@ -134,13 +137,13 @@ export default function CustomerSupportSettingsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border border-sidebar-border">
-            <CardHeader className="border-b border-sidebar-border">
+          <Card className="border border-border/70">
+            <CardHeader>
               <CardTitle>Recent Tickets ({supportTickets.length})</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {supportTickets.map((t) => (
-                <div key={t.id} className="space-y-1 border border-sidebar-border p-3 text-xs">
+                <div key={t.id} className="space-y-1 rounded-xl border border-border/70 p-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-foreground">{t.subject}</span>
                     <StatusBadge status={t.status} />

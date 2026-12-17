@@ -108,8 +108,8 @@ export default function AdminCategoriesPage() {
         }
       />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Supported Social Platforms ({platforms.length})</CardTitle>
           <CardDescription>
             Toggle platform availability in customer marketplace filters
@@ -155,8 +155,8 @@ export default function AdminCategoriesPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Marketplace Categories ({categories.length})</CardTitle>
         </CardHeader>
         <CardContent>

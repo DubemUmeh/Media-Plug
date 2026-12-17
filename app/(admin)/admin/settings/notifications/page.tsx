@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
@@ -17,7 +19,7 @@ export default function AdminNotificationSettingsPage() {
     updateSettings({
       notifications: { ...settings.notifications, [key]: val },
     });
-    setSaved(true);
+    toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
@@ -30,8 +32,8 @@ export default function AdminNotificationSettingsPage() {
       />
       <SettingsSubnav items={ADMIN_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Email & Ops Alert Rules</CardTitle>
         </CardHeader>
         <CardContent className="max-w-2xl space-y-4">
@@ -71,7 +73,7 @@ export default function AdminNotificationSettingsPage() {
           ].map((item) => (
             <div
               key={item.key}
-              className="flex items-center justify-between gap-4 border border-sidebar-border p-4"
+              className="flex items-center justify-between gap-4 rounded-xl border border-border/70 p-4"
             >
               <div>
                 <p className="text-sm font-semibold">{item.title}</p>

@@ -16,7 +16,7 @@ export default function AdminEditInventoryPage() {
 
   if (!unit) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Inventory Unit Not Found</p>
           <Button render={<Link href="/admin/inventory" />}>Back to Inventory</Button>

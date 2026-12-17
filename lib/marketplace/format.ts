@@ -55,21 +55,21 @@ export function getStatusTone(status: string): string {
     case "available":
     case "paid":
     case "resolved":
-      return "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 px-2 py-0.5";
+      return "bg-success/15 text-success-foreground dark:text-success";
     case "processing":
     case "in_escrow":
     case "in_review":
     case "reserved":
     case "low_stock":
     case "pending_transfer":
-      return "border border-amber-500/30 bg-amber-500/10 text-amber-800 px-2 py-0.5";
+      return "bg-warning/25 text-warning-foreground";
     case "pending":
     case "pending_verification":
     case "awaiting_webhook":
     case "draft":
     case "open":
     case "invited":
-      return "border border-sky-500/30 bg-sky-500/10 text-sky-800 px-2 py-0.5";
+      return "bg-brand-soft text-brand";
     case "cancelled":
     case "failed":
     case "suspended":
@@ -78,9 +78,9 @@ export function getStatusTone(status: string): string {
     case "disputed":
     case "refunded":
     case "sold":
-      return "border border-rose-500/30 bg-rose-500/10 text-rose-700 px-2 py-0.5";
+      return "bg-destructive/10 text-destructive";
     default:
-      return "border border-border bg-muted text-foreground px-2 py-0.5";
+      return "bg-muted text-muted-foreground";
   }
 }
 

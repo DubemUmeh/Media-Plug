@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -18,6 +18,16 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-coral: var(--coral);
+  --color-coral-foreground: var(--coral-foreground);
+  --color-sand: var(--sand);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -42,79 +52,210 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
 }
 
 :root {
-  --background: oklch(65.33% 0.2227 34.41); /* Vermilion */
-  --foreground: oklch(19.13% 0 0); /* Charcoal */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0); /* Suface Stone */
-  --sidebar-ring: oklch(0.708 0 0); /* Tint Blush */
+  --background: hsl(43 44% 98%);
+  --foreground: hsl(205 47% 13%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(205 47% 13%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(205 47% 13%);
+  --primary: #ff6b00;
+  --primary-foreground: #1f1305;
+  --secondary: hsl(203 36% 94%);
+  --secondary-foreground: hsl(204 42% 18%);
+  --muted: hsl(38 38% 94%);
+  --muted-foreground: hsl(207 12% 43%);
+  --accent: #fff1e6;
+  --accent-foreground: #a94400;
+  --destructive: hsl(4 72% 52%);
+  --border: hsl(205 22% 88%);
+  --input: hsl(205 22% 88%);
+  --ring: #ff6b00;
+  --radius: 0.875rem;
+
+  --brand: #b34700;
+  --brand-foreground: #fff8f2;
+  --brand-soft: #fff1e6;
+  --coral: #ff6b00;
+  --coral-foreground: #1f1305;
+  --sand: hsl(40 44% 94%);
+  --success: hsl(162 46% 42%);
+  --success-foreground: hsl(160 55% 13%);
+  --warning: hsl(42 87% 62%);
+  --warning-foreground: hsl(35 55% 15%);
+
+  --chart-1: #ff6b00;
+  --chart-2: hsl(202 51% 20%);
+  --chart-3: hsl(162 46% 42%);
+  --chart-4: hsl(42 87% 62%);
+  --chart-5: hsl(203 36% 54%);
+
+  --sidebar: hsl(0 0% 100%);
+  --sidebar-foreground: hsl(205 47% 13%);
+  --sidebar-primary: #ff6b00;
+  --sidebar-primary-foreground: #1f1305;
+  --sidebar-accent: #fff1e6;
+  --sidebar-accent-foreground: #a94400;
+  --sidebar-border: hsl(205 22% 88%);
+  --sidebar-ring: #ff6b00;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: hsl(205 42% 8%);
+  --foreground: hsl(42 40% 96%);
+  --card: hsl(205 38% 11%);
+  --card-foreground: hsl(42 40% 96%);
+  --popover: hsl(205 38% 11%);
+  --popover-foreground: hsl(42 40% 96%);
+  --primary: #ff6b00;
+  --primary-foreground: #1a1105;
+  --secondary: hsl(205 28% 17%);
+  --secondary-foreground: hsl(42 40% 96%);
+  --muted: hsl(205 28% 17%);
+  --muted-foreground: hsl(205 14% 65%);
+  --accent: #3a2415;
+  --accent-foreground: #ffb27a;
+  --destructive: hsl(4 62% 48%);
+  --border: hsl(205 24% 22%);
+  --input: hsl(205 24% 26%);
+  --ring: #ff6b00;
+
+  --brand: #ff9a4d;
+  --brand-foreground: #1a1105;
+  --brand-soft: #3a2415;
+  --coral: #ff6b00;
+  --coral-foreground: #1a1105;
+  --sand: hsl(205 28% 16%);
+  --success: hsl(162 46% 50%);
+  --success-foreground: hsl(160 70% 88%);
+  --warning: hsl(42 87% 62%);
+  --warning-foreground: hsl(35 55% 15%);
+
+  --chart-1: #ff6b00;
+  --chart-2: hsl(200 45% 55%);
+  --chart-3: hsl(162 46% 50%);
+  --chart-4: hsl(42 87% 62%);
+  --chart-5: hsl(205 15% 62%);
+
+  --sidebar: hsl(205 38% 11%);
+  --sidebar-foreground: hsl(42 40% 96%);
+  --sidebar-primary: #ff6b00;
+  --sidebar-primary-foreground: #1a1105;
+  --sidebar-accent: #3a2415;
+  --sidebar-accent-foreground: #ffb27a;
+  --sidebar-border: hsl(205 24% 22%);
+  --sidebar-ring: #ff6b00;
+}
+
+/*
+ * CruiseTech dashboard palette — COLOR ONLY, scoped to the dashboard shell
+ * (.cruise-dashboard) so landing/auth keep their own theme.
+ * Exact hexes from the CruiseTech element + its live Tailwind config:
+ *   primary #0B4B5A · quaternary #FA5A15 · quinary/danger #FF6B00
+ *   secondary #E0E0E0 · tertiary #878787 · text #1A1A1A · border #D9D9D9
+ *   teal card #063944 → #0B4B5A → #0E5E6F · button teal #015C67 / hover #014A54
+ *   orange-50 #FFF7ED · hover #D9700A · warning yellow #FFFBEB/#FDE68A/#FEF3C7/#B45309/#713F12
+ *   gift gradient #FF6A00/#4CAF50/#2196F3 · WhatsApp #128C7E/#E6FFEC/#CAFCD7/#E8F5E9
+ * Zero-alpha tints are produced with color-mix() of these same hexes only.
+ */
+.cruise-dashboard {
+  --background: color-mix(in srgb, #e0e0e0 42%, #ffffff);
+  --foreground: #2d2d2d;
+  --card: #ffffff;
+  --card-foreground: #2d2d2d;
+  --popover: #ffffff;
+  --popover-foreground: #2d2d2d;
+  --primary: #0b4b5a;
+  --primary-foreground: #ffffff;
+  --secondary: #e0e0e0;
+  --secondary-foreground: #063944;
+  --muted: color-mix(in srgb, #e0e0e0 52%, #ffffff);
+  --muted-foreground: #878787;
+  --accent: #fff7ed;
+  --accent-foreground: #0b4b5a;
+  --destructive: #fa5a15;
+  --border: #d9d9d9;
+  --input: #d9d9d9;
+  --ring: #ff6b00;
+
+  --brand: #ff6b00;
+  --brand-foreground: #ffffff;
+  --brand-soft: #fff7ed;
+  --coral: #ff6b00;
+  --coral-foreground: #ffffff;
+  --sand: color-mix(in srgb, #fffbeb 55%, #e0e0e0 45%);
+  --success: #4caf50;
+  --success-foreground: #015c67;
+  --warning: #fde68a;
+  --warning-foreground: #713f12;
+
+  --chart-1: #ff6b00;
+  --chart-2: #0b4b5a;
+  --chart-3: #4caf50;
+  --chart-4: #fa5a15;
+  --chart-5: #2196f3;
+
+  --sidebar: #063944;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ff6b00;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0b4b5a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #d9d9d9;
+  --sidebar-ring: #ff6b00;
+}
+
+.dark .cruise-dashboard {
+  --background: #063944;
+  --foreground: #ffffff;
+  --card: color-mix(in srgb, #0b4b5a 72%, #063944);
+  --card-foreground: #ffffff;
+  --popover: color-mix(in srgb, #0b4b5a 72%, #063944);
+  --popover-foreground: #ffffff;
+  --primary: #ff6b00;
+  --primary-foreground: #ffffff;
+  --secondary: #0e5e6f;
+  --secondary-foreground: #ffffff;
+  --muted: #0b4b5a;
+  --muted-foreground: #e0e0e0;
+  --accent: #0e5e6f;
+  --accent-foreground: #ffffff;
+  --destructive: #fa5a15;
+  --border: color-mix(in srgb, #d9d9d9 35%, #063944);
+  --input: color-mix(in srgb, #d9d9d9 45%, #063944);
+  --ring: #ff6b00;
+
+  --brand: #ff6b00;
+  --brand-foreground: #ffffff;
+  --brand-soft: color-mix(in srgb, #ff6b00 20%, #063944);
+  --coral: #ff6b00;
+  --coral-foreground: #ffffff;
+  --sand: #0b4b5a;
+  --success: #4caf50;
+  --success-foreground: #cafcd7;
+  --warning: #fde68a;
+  --warning-foreground: #713f12;
+
+  --chart-1: #ff6b00;
+  --chart-2: #0e5e6f;
+  --chart-3: #4caf50;
+  --chart-4: #fa5a15;
+  --chart-5: #2196f3;
+
+  --sidebar: #063944;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ff6b00;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0b4b5a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #d9d9d9;
+  --sidebar-ring: #ff6b00;
 }
 
 @layer base {
@@ -122,9 +263,98 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  .scrollbar-cruise {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, #ff6b00 55%, transparent) transparent;
+  }
+  .scrollbar-cruise::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-cruise::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-cruise::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, #ff6b00 55%, transparent);
+    border-radius: 999px;
+  }
+  .scrollbar-cruise::-webkit-scrollbar-thumb:hover {
+    background: #ff6b00;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .gradient-brand {
+    background: linear-gradient(
+      135deg,
+      var(--brand) 0%,
+      hsl(193 49% 31%) 58%,
+      var(--coral) 132%
+    );
+  }
+  .bg-hero {
+    background-image: linear-gradient(
+      135deg,
+      var(--brand) 0%,
+      hsl(193 49% 31%) 58%,
+      var(--coral) 130%
+    );
+  }
+  .bg-sunrise {
+    background-image: linear-gradient(180deg, hsl(38 95% 92%) 0%, var(--background) 100%);
+  }
+  .bg-mesh {
+    background-image:
+      radial-gradient(ellipse at top left, color-mix(in srgb, var(--coral) 20%, transparent), transparent 50%),
+      radial-gradient(ellipse at bottom right, hsl(193 49% 31% / 0.18), transparent 55%);
+  }
+  .shadow-elegant {
+    box-shadow: 0 24px 64px -26px color-mix(in srgb, var(--brand) 36%, transparent);
+  }
+  .shadow-card {
+    box-shadow:
+      0 1px 0 0 color-mix(in srgb, var(--foreground) 4%, transparent),
+      0 14px 34px -22px color-mix(in srgb, var(--brand) 26%, transparent);
+  }
+  .shadow-glow {
+    box-shadow: 0 10px 40px -14px color-mix(in srgb, var(--coral) 48%, transparent);
+  }
+  .glass {
+    background: color-mix(in srgb, var(--card) 76%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .shell-surface {
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    background:
+      radial-gradient(circle at top left, color-mix(in srgb, var(--coral) 16%, transparent), transparent 24%),
+      radial-gradient(circle at 88% 14%, color-mix(in srgb, var(--warning) 12%, transparent), transparent 20%),
+      linear-gradient(180deg, color-mix(in srgb, var(--card) 86%, transparent), color-mix(in srgb, var(--card) 70%, transparent));
+    box-shadow:
+      0 20px 48px color-mix(in srgb, var(--brand) 6%, transparent),
+      inset 0 1px 0 hsl(0 0% 100% / 0.72);
+  }
+  .eyebrow-pill {
+    @apply inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card/75 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground shadow-card backdrop-blur;
+  }
+  .focus-ring {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 }

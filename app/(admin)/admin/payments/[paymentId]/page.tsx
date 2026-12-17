@@ -18,7 +18,7 @@ export default function AdminPaymentDetailPage() {
 
   if (!payment) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Payment Record Not Found</p>
           <Button render={<Link href="/admin/payments" />}>Back to Payments</Button>
@@ -48,35 +48,35 @@ export default function AdminPaymentDetailPage() {
         </Alert>
       ) : null}
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Gateway & Webhook Details</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 text-xs sm:grid-cols-2">
           <div className="space-y-3">
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Payment Reference</span>
               <span className="font-mono font-semibold">{payment.paymentRef}</span>
             </div>
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Provider Reference</span>
               <span className="font-mono font-semibold">{payment.providerRef}</span>
             </div>
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Provider</span>
               <span className="font-semibold">{payment.provider}</span>
             </div>
           </div>
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-sidebar-border pb-2">
+            <div className="flex items-center justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Payment Status</span>
               <StatusBadge status={payment.status} />
             </div>
-            <div className="flex items-center justify-between border-b border-sidebar-border pb-2">
+            <div className="flex items-center justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Webhook Verification</span>
               <StatusBadge status={payment.webhookStatus} />
             </div>
-            <div className="flex justify-between border-b border-sidebar-border pb-2">
+            <div className="flex justify-between border-b border-border/70 pb-2">
               <span className="text-muted-foreground">Verified At</span>
               <span className="font-semibold">
                 {payment.verifiedAt ? formatDateTime(payment.verifiedAt) : "Not Verified"}

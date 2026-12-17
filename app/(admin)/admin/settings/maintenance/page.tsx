@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Wrench } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -29,6 +30,7 @@ export default function AdminMaintenanceSettingsPage() {
   const [windowText, setWindowText] = useState(settings.maintenance.scheduledWindow);
 
   const toggleMaintenance = () => {
+    const tid = toast.loading("Updating maintenance mode...");
     updateSettings({
       maintenance: {
         ...settings.maintenance,
@@ -37,6 +39,10 @@ export default function AdminMaintenanceSettingsPage() {
         scheduledWindow: windowText,
       },
     });
+    toast.success(
+      settings.maintenance.enabled ? "Maintenance mode disabled" : "Maintenance mode enabled",
+      { id: tid }
+    );
   };
 
   return (
@@ -48,8 +54,8 @@ export default function AdminMaintenanceSettingsPage() {
       />
       <SettingsSubnav items={ADMIN_SETTINGS_LINKS} />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Maintenance Mode</CardTitle>
             <StatusBadge status={settings.maintenance.enabled ? "disputed" : "active"} />
@@ -81,15 +87,17 @@ export default function AdminMaintenanceSettingsPage() {
           <div className="flex flex-wrap gap-3">
             <Button
               variant="outline"
-              onClick={() =>
+              onClick={() => {
+                const tid = toast.loading("Saving notice text...");
                 updateSettings({
                   maintenance: {
                     ...settings.maintenance,
                     message,
                     scheduledWindow: windowText,
                   },
-                })
-              }
+                });
+                toast.success("Notice text saved", { id: tid });
+              }}
             >
               Save Notice Text
             </Button>

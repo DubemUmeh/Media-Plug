@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { useUrlState } from "@/hooks/use-url-state";
 import { formatCurrency, formatDateTime } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PlatformBadge } from "@/components/dashboard/platform-badge";
@@ -29,8 +30,8 @@ import {
 
 export default function AdminOrdersPage() {
   const { orders } = useMarketplace();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useUrlState("q", "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", "all");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -56,7 +57,7 @@ export default function AdminOrdersPage() {
         description="Process pending escrow orders, manage credential delivery status, and review disputed or cancelled orders."
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="grid gap-3 md:grid-cols-3">
           <div className="relative md:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -83,14 +84,14 @@ export default function AdminOrdersPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-[#0B4B5A]/25 bg-[#0B4B5A]/10">
+        <CardHeader>
           <CardTitle>All Orders ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                 <TableHead>Order Ref</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Product</TableHead>
@@ -103,8 +104,8 @@ export default function AdminOrdersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((o) => (
-                <TableRow key={o.id}>
+              {filtered.map((o, i) => (
+                <TableRow key={o.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                   <TableCell className="font-mono text-xs font-semibold">{o.reference}</TableCell>
                   <TableCell className="text-xs font-medium">{o.customerName}</TableCell>
                   <TableCell>
@@ -134,8 +135,7 @@ export default function AdminOrdersPage() {
                       variant="outline"
                       render={<Link href={`/admin/orders/${o.id}`} />}
                     >
-                      Manage
-                      <ArrowRight className="size-3" />
+                      Details
                     </Button>
                   </TableCell>
                 </TableRow>

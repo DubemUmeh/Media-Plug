@@ -42,7 +42,7 @@ export default function AdminCustomersPage() {
         description="View registered buyers, wallet balances, order histories, and manage account status."
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent>
           <div className="relative max-w-md">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -56,8 +56,8 @@ export default function AdminCustomersPage() {
         </CardContent>
       </Card>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Registered Customers ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>

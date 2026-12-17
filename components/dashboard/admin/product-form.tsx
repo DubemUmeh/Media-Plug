@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Save } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { PLATFORM_LABELS } from "@/lib/marketplace/format";
@@ -25,7 +26,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export function ProductForm({ existing }: { existing?: Product }) {
+export function ProductForm({
+  existing,
+  onSaved,
+}: {
+  existing?: Product;
+  /** When set (modal usage), called after save instead of navigating to the detail page. */
+  onSaved?: () => void;
+}) {
   const router = useRouter();
   const { categories, createProduct, updateProduct } = useMarketplace();
 
@@ -76,18 +84,27 @@ export function ProductForm({ existing }: { existing?: Product }) {
       },
     };
 
-    if (existing) {
-      updateProduct(existing.id, payload);
-      router.push(`/admin/products/${existing.id}`);
-    } else {
-      const created = createProduct(payload);
-      router.push(`/admin/products/${created.id}`);
+    const tid = toast.loading(existing ? "Saving product..." : "Creating product...");
+    try {
+      if (existing) {
+        updateProduct(existing.id, payload);
+        toast.success("Product updated", { id: tid });
+        if (onSaved) onSaved();
+        else router.push(`/admin/products/${existing.id}`);
+      } else {
+        const created = createProduct(payload);
+        toast.success("Product created", { id: tid });
+        if (onSaved) onSaved();
+        else router.push(`/admin/products/${created.id}`);
+      }
+    } catch {
+      toast.error("Could not save this product. Please try again.", { id: tid });
     }
   };
 
   return (
-    <Card className="border border-sidebar-border">
-      <CardHeader className="border-b border-sidebar-border">
+    <Card className="border border-border/70">
+      <CardHeader>
         <CardTitle>{existing ? "Edit Product Listing" : "Create Product Listing"}</CardTitle>
       </CardHeader>
       <CardContent>
@@ -240,7 +257,7 @@ export function ProductForm({ existing }: { existing?: Product }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-6 border border-sidebar-border p-4">
+          <div className="flex flex-wrap gap-6 rounded-xl border border-border/70 p-4">
             <div className="flex items-center gap-3">
               <Switch
                 checked={originalEmail}

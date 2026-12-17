@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatCurrency, formatDateTime } from "@/lib/marketplace/format";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -28,14 +27,14 @@ export default function AdminWalletsPage() {
         description="Inspect customer wallet balances, deposit totals, spending history, and auditable manual adjustments."
       />
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-[#FF6B00]/25 bg-[#FFF7ED] dark:bg-[#FF6B00]/10">
+        <CardHeader>
           <CardTitle>Customer Wallets ({customers.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-foreground/5 hover:bg-foreground/5">
                 <TableHead>Customer</TableHead>
                 <TableHead>Available Balance</TableHead>
                 <TableHead>Total Deposits</TableHead>
@@ -46,8 +45,8 @@ export default function AdminWalletsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {customers.map((c) => (
-                <TableRow key={c.id}>
+              {customers.map((c, i) => (
+                <TableRow key={c.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
                   <TableCell>
                     <p className="font-medium">{c.name}</p>
                     <p className="text-xs text-muted-foreground">{c.email}</p>
@@ -69,8 +68,7 @@ export default function AdminWalletsPage() {
                       variant="outline"
                       render={<Link href={`/admin/wallets/${c.id}`} />}
                     >
-                      Inspect
-                      <ArrowRight className="size-3" />
+                      Details
                     </Button>
                   </TableCell>
                 </TableRow>

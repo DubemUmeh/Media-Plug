@@ -38,7 +38,7 @@ export default function AdminCustomerDetailPage() {
 
   if (!customer) {
     return (
-      <Card className="border border-sidebar-border">
+      <Card className="border border-border/70">
         <CardContent className="space-y-4 py-12 text-center">
           <p className="font-heading text-xl font-semibold">Customer Not Found</p>
           <Button render={<Link href="/admin/customers" />}>Back to Customers</Button>
@@ -102,7 +102,7 @@ export default function AdminCustomerDetailPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <Card size="sm" className="border border-sidebar-border">
+        <Card size="sm" className="border border-border/70">
           <CardContent>
             <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Account Status
@@ -112,7 +112,7 @@ export default function AdminCustomerDetailPage() {
             </div>
           </CardContent>
         </Card>
-        <Card size="sm" className="border border-sidebar-border">
+        <Card size="sm" className="border border-border/70">
           <CardContent>
             <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Wallet Balance
@@ -122,7 +122,7 @@ export default function AdminCustomerDetailPage() {
             </p>
           </CardContent>
         </Card>
-        <Card size="sm" className="border border-sidebar-border">
+        <Card size="sm" className="border border-border/70">
           <CardContent>
             <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Total Deposits
@@ -132,7 +132,7 @@ export default function AdminCustomerDetailPage() {
             </p>
           </CardContent>
         </Card>
-        <Card size="sm" className="border border-sidebar-border">
+        <Card size="sm" className="border border-border/70">
           <CardContent>
             <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Total Orders
@@ -145,8 +145,8 @@ export default function AdminCustomerDetailPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Customer Orders ({custOrders.length})</CardTitle>
           </CardHeader>
           <CardContent>
@@ -181,8 +181,8 @@ export default function AdminCustomerDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border border-sidebar-border">
-          <CardHeader className="border-b border-sidebar-border">
+        <Card className="border border-border/70">
+          <CardHeader>
             <CardTitle>Purchased Accounts ({custAccounts.length})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -195,7 +195,7 @@ export default function AdminCustomerDetailPage() {
                 <Link
                   key={a.id}
                   href={`/admin/inventory/${a.id}`}
-                  className="flex items-center justify-between border border-sidebar-border p-3 text-xs hover:bg-muted/50"
+                  className="flex items-center justify-between rounded-xl border border-border/70 p-3 text-xs hover:bg-sand/45"
                 >
                   <div>
                     <p className="font-mono font-semibold">{a.handle}</p>
@@ -209,8 +209,8 @@ export default function AdminCustomerDetailPage() {
         </Card>
       </div>
 
-      <Card className="border border-sidebar-border">
-        <CardHeader className="border-b border-sidebar-border">
+      <Card className="border border-border/70">
+        <CardHeader>
           <CardTitle>Customer Transactions ({custTxns.length})</CardTitle>
         </CardHeader>
         <CardContent>

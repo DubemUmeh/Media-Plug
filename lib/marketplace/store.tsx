@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useMemo, useState } from "react";
 import {
   INITIAL_CATEGORIES,
   INITIAL_CUSTOMERS,
   INITIAL_INVENTORY,
+  INITIAL_MESSAGES,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
   INITIAL_PAYMENTS,
@@ -15,13 +16,23 @@ import {
   INITIAL_SUPPORT_TICKETS,
   INITIAL_TRANSACTIONS,
 } from "./data";
+import { useQueryClient } from '@tanstack/react-query';
+import { apiFetch, ApiClientError, newIdempotencyKey } from '@/lib/api-client';
+import { toast } from "sonner";
+import { authClient } from '@/lib/auth/auth-client';
+import { adminAuthClient } from '@/lib/auth/admin-auth-client';
+import { useWalletQuery, useProductsQuery, useCategoriesQuery, useOrdersQuery, useNotificationsQuery, useAdminUsersQuery, useAdminOrdersQuery, useAdminPaymentsQuery, useAdminTransactionsQuery, useAdminInventoryQuery, useAdminStatsQuery, useAdminStaffQuery } from '@/hooks/queries';
+import { queryKeys } from '@/providers/query-provider';
+const DEMO_FALLBACK = process.env.NEXT_PUBLIC_DEMO_FALLBACK === "true";
 import type {
+  AvailabilityStatus,
   Category,
   Customer,
   DeliveryStatus,
   InventoryAccount,
   MarketplaceNotification,
   Order,
+  OrderMessage,
   OrderStatus,
   PaymentProvider,
   PaymentRecord,
@@ -36,7 +47,15 @@ import type {
 } from "./types";
 
 const ACTIVE_CUSTOMER_ID = "cust-amara";
-const ROLE_STORAGE_KEY = "MediaPlugs_session_role";
+// NOTE: there is deliberately no persisted/shared "role" storage key. Customer
+// and admin sessions are independent Better Auth domains that must coexist in
+// one browser (even across tabs), so identity is always derived from the
+// respective session — never from a single cross-tab flag.
+
+/** Availability is always derived from how many units are available —
+ *  never stored independently of the count. */
+export const availabilityForStock = (stockCount: number): AvailabilityStatus =>
+  stockCount <= 0 ? "sold_out" : stockCount === 1 ? "low_stock" : "available";
 
 interface CustomerPreferences {
   compactTables: boolean;
@@ -50,9 +69,12 @@ interface CustomerPreferences {
 interface MarketplaceContextValue {
   role: UserRole;
   isAdminAuthenticated: boolean;
-  signInAsAdmin: (email: string, password: string) => { ok: boolean; error?: string };
-  signInAsCustomer: () => void;
-  signOut: () => void;
+  signInAsAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signInAsCustomer: () => Promise<void>;
+  /** Ends ONLY the customer-domain session; the admin session is untouched. */
+  signOutCustomer: () => Promise<void>;
+  /** Ends ONLY the admin-domain session; the customer session is untouched. */
+  signOutAdmin: () => Promise<void>;
 
   activeCustomer: Customer;
   platforms: PlatformInfo[];
@@ -64,30 +86,38 @@ interface MarketplaceContextValue {
   transactions: Transaction[];
   payments: PaymentRecord[];
   notifications: MarketplaceNotification[];
+  messages: OrderMessage[];
   supportTickets: SupportTicket[];
   staff: StaffMember[];
   settings: PlatformSettingsState;
   customerPrefs: CustomerPreferences;
+  verificationStatus: string;
+  isBackendMode: boolean;
+  adminStats: unknown;
 
   // Customer actions
-  purchaseProduct: (productId: string) => { ok: boolean; orderId?: string; error?: string };
+  purchaseProduct: (productId: string) => Promise<{ ok: boolean; orderId?: string; error?: string }>;
+  purchaseCart: (
+    items: { productId: string; quantity: number }[]
+  ) => Promise<{ ok: boolean; orderIds?: string[]; error?: string }>;
   initiateDeposit: (
     amount: number,
     provider: PaymentProvider
-  ) => { ok: boolean; payment?: PaymentRecord; error?: string };
+  ) => Promise<{ ok: boolean; payment?: PaymentRecord; checkoutUrl?: string; error?: string }>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (audience: "customer" | "admin") => void;
   updateCustomerProfile: (data: { name: string; email: string; phone: string }) => void;
   updateCustomerPrefs: (patch: Partial<CustomerPreferences>) => void;
   createSupportTicket: (data: { subject: string; category: string; message: string }) => void;
+  sendMessage: (orderId: string, body: string, isCredentials?: boolean) => void;
 
   // Admin actions
   createProduct: (product: Omit<Product, "id" | "createdAt">) => Product;
   updateProduct: (id: string, patch: Partial<Product>) => void;
-  deleteProduct: (id: string) => { ok: boolean; error?: string };
+  deleteProduct: (id: string) => Promise<{ ok: boolean; error?: string }>;
   addInventoryAccount: (account: Omit<InventoryAccount, "id" | "addedAt">) => InventoryAccount;
   updateInventoryAccount: (id: string, patch: Partial<InventoryAccount>) => void;
-  removeInventoryAccount: (id: string) => { ok: boolean; error?: string };
+  removeInventoryAccount: (id: string) => Promise<{ ok: boolean; error?: string }>;
   createCategory: (data: { name: string; slug: string; description: string }) => void;
   updateCategory: (id: string, patch: Partial<Category>) => void;
   togglePlatform: (id: PlatformId) => void;
@@ -104,7 +134,7 @@ interface MarketplaceContextValue {
     direction: "credit" | "debit";
     reason: string;
     authorizedBy: string;
-  }) => { ok: boolean; error?: string };
+  }) => Promise<{ ok: boolean; error?: string }>;
   sendPlatformAnnouncement: (data: { title: string; message: string; audience: "customer" | "all" }) => void;
   updateSettings: (patch: Partial<PlatformSettingsState>) => void;
   addStaffMember: (member: Omit<StaffMember, "id" | "lastActive">) => void;
@@ -125,6 +155,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const [payments, setPayments] = useState<PaymentRecord[]>(INITIAL_PAYMENTS);
   const [notifications, setNotifications] = useState<MarketplaceNotification[]>(INITIAL_NOTIFICATIONS);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>(INITIAL_SUPPORT_TICKETS);
+  const [messages, setMessages] = useState<OrderMessage[]>(INITIAL_MESSAGES);
   const [staff, setStaff] = useState<StaffMember[]>(INITIAL_STAFF);
   const [settings, setSettings] = useState<PlatformSettingsState>(INITIAL_SETTINGS);
   const [customerPrefs, setCustomerPrefs] = useState<CustomerPreferences>({
@@ -136,51 +167,105 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     emailDeliveryAlerts: true,
   });
 
-  useEffect(() => {
+  const qc = useQueryClient();
+  const sessionQ = authClient.useSession();
+  const sessionUser = sessionQ.data?.user as unknown as { id: string } | undefined;
+  const isBackendMode = Boolean(sessionUser?.id);
+  // Admin identity comes ONLY from the separate admin-domain session.
+  const adminSessionQ = adminAuthClient.useSession();
+  const isAdminUser = Boolean(adminSessionQ.data?.user?.id);
+  const walletQ = useWalletQuery(isBackendMode);
+  const productsQ = useProductsQuery({ pageSize: 100 }, !isBackendMode || isBackendMode);
+  const categoriesQ = useCategoriesQuery();
+  const ordersQ = useOrdersQuery(isBackendMode);
+  const notificationsQ = useNotificationsQuery(isBackendMode);
+  const adminUsersQ = useAdminUsersQuery(isAdminUser);
+  const adminOrdersQ = useAdminOrdersQuery(isAdminUser);
+  const adminPaymentsQ = useAdminPaymentsQuery(isAdminUser);
+  const adminTransactionsQ = useAdminTransactionsQuery(isAdminUser);
+  const adminInventoryQ = useAdminInventoryQuery(isAdminUser);
+  const adminStatsQ = useAdminStatsQuery(isAdminUser);
+  const adminStaffQ = useAdminStaffQuery(isAdminUser);
+  const backendProducts = (productsQ.data as { items?: Product[] } | undefined)?.items;
+  const backendCategories = categoriesQ.data as Category[] | undefined;
+  const backendWallet = walletQ.data as { customer?: Customer; transactions?: Transaction[]; payments?: PaymentRecord[]; verificationStatus?: string } | undefined;
+  const backendOrders = (isAdminUser ? (adminOrdersQ.data as Order[] | undefined) : undefined) ?? (ordersQ.data as Order[] | undefined);
+  const backendNotifications = notificationsQ.data as MarketplaceNotification[] | undefined;
+  const backendCustomers = adminUsersQ.data as Customer[] | undefined;
+  const backendTransactions = (isAdminUser ? (adminTransactionsQ.data as Transaction[] | undefined) : undefined) ?? backendWallet?.transactions;
+  const backendPayments = (isAdminUser ? (adminPaymentsQ.data as PaymentRecord[] | undefined) : undefined) ?? backendWallet?.payments;
+  const backendInventory = adminInventoryQ.data as InventoryAccount[] | undefined;
+  const backendStaff = adminStaffQ.data as StaffMember[] | undefined;
+  const invalidateAll = () => { void qc.invalidateQueries({ queryKey: queryKeys.wallet }); void qc.invalidateQueries({ queryKey: queryKeys.orders }); void qc.invalidateQueries({ queryKey: queryKeys.notifications }); void qc.invalidateQueries({ queryKey: ["products"] }); void qc.invalidateQueries({ queryKey: queryKeys.adminOrders }); void qc.invalidateQueries({ queryKey: queryKeys.adminTransactions }); void qc.invalidateQueries({ queryKey: queryKeys.adminUsers }); void qc.invalidateQueries({ queryKey: queryKeys.adminInventory }); void qc.invalidateQueries({ queryKey: ["admin-payments"] }); };
+  // Domain-scoped invalidation for sign-out: ending one identity domain must
+  // not disturb the other domain's cached data or session.
+  const invalidateCustomerQueries = () => { void qc.invalidateQueries({ queryKey: queryKeys.me }); void qc.invalidateQueries({ queryKey: queryKeys.wallet }); void qc.invalidateQueries({ queryKey: queryKeys.orders }); void qc.invalidateQueries({ queryKey: queryKeys.notifications }); void qc.invalidateQueries({ queryKey: queryKeys.verification }); };
+  const invalidateAdminQueries = () => { void qc.invalidateQueries({ queryKey: queryKeys.adminStats }); void qc.invalidateQueries({ queryKey: queryKeys.adminUsers }); void qc.invalidateQueries({ queryKey: queryKeys.adminOrders }); void qc.invalidateQueries({ queryKey: queryKeys.adminPayments }); void qc.invalidateQueries({ queryKey: queryKeys.adminTransactions }); void qc.invalidateQueries({ queryKey: queryKeys.adminInventory }); void qc.invalidateQueries({ queryKey: queryKeys.adminVerification }); void qc.invalidateQueries({ queryKey: queryKeys.adminAudit }); void qc.invalidateQueries({ queryKey: queryKeys.adminSettings }); void qc.invalidateQueries({ queryKey: ["admin-payments"] }); void qc.invalidateQueries({ queryKey: ["admin-staff"] }); };
+  const apiErrorMessage = (e: unknown) => e instanceof ApiClientError ? (e.code === "VERIFICATION_REQUIRED" ? "Verification required: complete identity verification before purchasing or funding your wallet." : e.message) : "Backend request failed.";
+
+  /** Standard mutation toasts: loading → completion / error (sonner). */
+  const withActionToast = async <T extends { ok: boolean; error?: string }>(
+    run: () => Promise<T>,
+    loading: string,
+    success: string
+  ): Promise<T> => {
+    const id = toast.loading(loading);
     try {
-      const saved = window.sessionStorage.getItem(ROLE_STORAGE_KEY);
-      if (saved === "admin" || saved === "customer") {
-        setRole(saved);
-      }
-    } catch {
-      // Ignore storage access errors in restricted contexts
+      const res = await run();
+      if (res.ok) toast.success(success, { id });
+      else toast.error(res.error ?? "Action failed. Please try again.", { id });
+      return res;
+    } catch (e) {
+      const message = apiErrorMessage(e);
+      toast.error(message, { id });
+      return { ok: false, error: message } as T;
     }
-  }, []);
+  };
 
-  const persistRole = (next: UserRole) => {
-    setRole(next);
+  // `role` is a tab-local UI hint for message labelling only. It is never
+  // persisted and never treated as authentication: `isAdminAuthenticated`
+  // below is derived solely from the admin-domain session, and customer-area
+  // identity solely from the customer-domain session.
+  const signInAsAdmin = async (email: string, password: string) => {
     try {
-      window.sessionStorage.setItem(ROLE_STORAGE_KEY, next);
+      // Admin-domain sign-in only — customer credentials never authenticate here.
+      const res = await adminAuthClient.signIn.email({ email: email.trim(), password, rememberMe: true });
+      if (res.error) return { ok: false, error: res.error.message ?? "Invalid administrator credentials." };
+      setRole("admin"); invalidateAdminQueries();
+      return { ok: true };
     } catch {
-      // Ignore
+      if (!DEMO_FALLBACK) return { ok: false, error: "Administrator sign-in failed. Check your credentials." };
+      if (!email.trim().toLowerCase().endsWith("@mediaplugs.io") || password.trim().length < 4) return { ok: false, error: "Invalid administrator credentials. Use an authorized @mediaplugs.io admin account." };
+      setRole("admin"); return { ok: true };
     }
   };
 
-  const signInAsAdmin = (email: string, password: string) => {
-    if (!email.trim().toLowerCase().endsWith("@MediaPlugs.io") || password.trim().length < 4) {
-      return {
-        ok: false,
-        error: "Invalid administrator credentials. Use an authorized @MediaPlugs.io admin account.",
-      };
-    }
-    persistRole("admin");
-    return { ok: true };
+  const signInAsCustomer = async () => { setRole("customer"); };
+
+  // Domain-scoped sign-outs. The previous single signOut() ended BOTH the
+  // customer and admin sessions, so logging out in one tab/area silently
+  // destroyed the other area's session too. Each function below touches
+  // only its own Better Auth client (its own endpoint, cookies and session
+  // row) and only its own area's query cache.
+  const signOutCustomer = async () => {
+    try { await authClient.signOut(); } catch { /* demo mode */ }
+    invalidateCustomerQueries();
   };
 
-  const signInAsCustomer = () => {
-    persistRole("customer");
+  const signOutAdmin = async () => {
+    try { await adminAuthClient.signOut(); } catch { /* demo mode */ }
+    setRole("customer");
+    invalidateAdminQueries();
   };
 
-  const signOut = () => {
-    persistRole("customer");
-  };
-
-  const activeCustomer = useMemo(
+  const localActiveCustomer = useMemo(
     () => customers.find((c) => c.id === ACTIVE_CUSTOMER_ID) ?? customers[0],
     [customers]
   );
+  const activeCustomer = backendWallet?.customer ?? localActiveCustomer;
+  const verificationStatus = backendWallet?.verificationStatus ?? "unverified";
 
-  const purchaseProduct = (productId: string) => {
+  const purchaseProductLocal = (productId: string) => {
     const product = products.find((p) => p.id === productId);
     if (!product) return { ok: false, error: "Listing not found." };
     if (product.status !== "published") {
@@ -246,7 +331,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           ? {
               ...p,
               stockCount: nextStock,
-              availability: nextStock === 0 ? "sold_out" : nextStock === 1 ? "low_stock" : "available",
+              availability: availabilityForStock(nextStock),
             }
           : p
       )
@@ -330,7 +415,188 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     return { ok: true, orderId };
   };
 
-  const initiateDeposit = (amount: number, provider: PaymentProvider) => {
+  const purchaseCartLocal = (items: { productId: string; quantity: number }[]) => {
+    if (items.length === 0) {
+      return { ok: false, error: "Your cart is empty." };
+    }
+    if (activeCustomer.status === "suspended" || activeCustomer.walletStatus === "frozen") {
+      return { ok: false, error: "Your account or wallet is currently restricted." };
+    }
+
+    // Validate every line against the live catalogue before charging anything.
+    const lines: { product: Product; quantity: number }[] = [];
+    for (const item of items) {
+      const product = products.find((p) => p.id === item.productId);
+      if (!product) {
+        return {
+          ok: false,
+          error: "An account in your cart is no longer available. Remove it and try again.",
+        };
+      }
+      if (product.status !== "published") {
+        return { ok: false, error: `${product.title} is currently unavailable.` };
+      }
+      const quantity = Math.max(1, Math.floor(item.quantity));
+      if (product.availability === "sold_out" || product.stockCount < quantity) {
+        return {
+          ok: false,
+          error: `${product.title} only has ${product.stockCount} unit(s) available. Update your cart.`,
+        };
+      }
+      lines.push({ product, quantity });
+    }
+
+    // Prices are re-read from the catalogue, never trusted from the client cart.
+    const total = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+    if (activeCustomer.walletBalance < total) {
+      return {
+        ok: false,
+        error: `Insufficient wallet balance ($${activeCustomer.walletBalance.toFixed(2)} available, $${total.toFixed(2)} required). Fund your wallet first.`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const newOrders: Order[] = [];
+    const newTransactions: Transaction[] = [];
+    const newNotifications: MarketplaceNotification[] = [];
+    const claimedInventory = new Map<string, string>();
+    let orderSeq = 9000 + orders.length;
+    let txnSeq = 5000 + transactions.length;
+
+    for (const line of lines) {
+      for (let unit = 0; unit < line.quantity; unit += 1) {
+        orderSeq += 1;
+        txnSeq += 1;
+        const orderId = `ord-${orderSeq}`;
+        const orderRef = `KM-ORD-${orderSeq}`;
+        const txnId = `txn-${txnSeq}`;
+        const txnRef = `KM-TXN-${txnSeq}`;
+        const availableUnit = inventory.find(
+          (u) => u.productId === line.product.id && u.status === "available" && !claimedInventory.has(u.id)
+        );
+        if (availableUnit) claimedInventory.set(availableUnit.id, orderId);
+
+        newTransactions.push({
+          id: txnId,
+          reference: txnRef,
+          customerId: activeCustomer.id,
+          customerName: activeCustomer.name,
+          type: "account_purchase",
+          description: `Purchase: ${line.product.title} (${orderRef})`,
+          amount: line.product.price,
+          direction: "debit",
+          date: nowIso,
+          status: "successful",
+          provider: "Internal Wallet",
+          orderId,
+        });
+
+        newOrders.push({
+          id: orderId,
+          reference: orderRef,
+          customerId: activeCustomer.id,
+          customerName: activeCustomer.name,
+          customerEmail: activeCustomer.email,
+          productId: line.product.id,
+          productTitle: line.product.title,
+          platform: line.product.platform,
+          inventoryAccountId: availableUnit?.id,
+          amount: line.product.price,
+          paymentMethod: "Wallet Balance",
+          paymentStatus: "paid",
+          orderStatus: availableUnit ? "completed" : "pending",
+          deliveryStatus: availableUnit ? "delivered" : "pending_transfer",
+          transactionId: txnId,
+          transactionReference: txnRef,
+          createdAt: nowIso,
+          deliveredAt: availableUnit ? nowIso : undefined,
+          timeline: [
+            {
+              id: "tl-1",
+              title: "Order Placed & Wallet Debited",
+              description: `$${line.product.price.toFixed(2)} deducted from customer wallet balance.`,
+              timestamp: nowIso,
+              completed: true,
+            },
+            {
+              id: "tl-2",
+              title: availableUnit ? "Credentials Delivered" : "Awaiting Inventory Assignment",
+              description: availableUnit
+                ? `Account ${availableUnit.handle} unlocked in Account History.`
+                : "Operations team will assign verified account credentials shortly.",
+              timestamp: availableUnit ? nowIso : "Pending",
+              completed: Boolean(availableUnit),
+            },
+          ],
+        });
+
+        newNotifications.push({
+          id: `notif-${Date.now()}-${orderId}`,
+          audience: "customer",
+          customerId: activeCustomer.id,
+          type: availableUnit ? "delivery" : "order",
+          title: availableUnit ? `Account Delivered — ${orderRef}` : `Order Placed — ${orderRef}`,
+          message: availableUnit
+            ? `${availableUnit.handle} credentials are now available in your Account History.`
+            : `Your order for ${line.product.title} is queued for transfer verification.`,
+          createdAt: nowIso,
+          read: false,
+          link: `/dashboard/orders/${orderId}`,
+        });
+      }
+    }
+
+    const stockUsed = new Map<string, number>();
+    for (const line of lines) {
+      stockUsed.set(line.product.id, (stockUsed.get(line.product.id) ?? 0) + line.quantity);
+    }
+
+    setCustomers((prev) =>
+      prev.map((c) =>
+        c.id === activeCustomer.id
+          ? {
+              ...c,
+              walletBalance: Number((c.walletBalance - total).toFixed(2)),
+              totalSpending: Number((c.totalSpending + total).toFixed(2)),
+              totalOrders: c.totalOrders + newOrders.length,
+              lastWalletActivity: nowIso,
+            }
+          : c
+      )
+    );
+
+    if (claimedInventory.size > 0) {
+      setInventory((prev) =>
+        prev.map((u) => {
+          const orderId = claimedInventory.get(u.id);
+          return orderId
+            ? { ...u, status: "sold", assignedOrderId: orderId, ownerCustomerId: activeCustomer.id }
+            : u;
+        })
+      );
+    }
+
+    setProducts((prev) =>
+      prev.map((p) => {
+        const used = stockUsed.get(p.id) ?? 0;
+        if (used === 0) return p;
+        const nextStock = Math.max(0, p.stockCount - used);
+        return {
+          ...p,
+          stockCount: nextStock,
+          availability: availabilityForStock(nextStock),
+        };
+      })
+    );
+
+    setTransactions((prev) => [...newTransactions, ...prev]);
+    setOrders((prev) => [...newOrders, ...prev]);
+    setNotifications((prev) => [...newNotifications, ...prev]);
+
+    return { ok: true, orderIds: newOrders.map((o) => o.id) };
+  };
+
+  const initiateDepositLocal = (amount: number, provider: PaymentProvider) => {
     if (!Number.isFinite(amount) || amount < settings.payments.minDepositUsd) {
       return {
         ok: false,
@@ -408,7 +674,56 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     return { ok: true, payment };
   };
 
+  const purchaseProduct = async (productId: string) =>
+    withActionToast(async () => {
+      if (isBackendMode) {
+        try { const r = await apiFetch<{ orderId: string }>("/api/orders", { method: "POST", body: JSON.stringify({ productId, idempotencyKey: newIdempotencyKey() }) }); invalidateAll(); return { ok: true, orderId: r.orderId }; }
+        catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+      }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Please sign in to complete a purchase." };
+      return purchaseProductLocal(productId);
+    }, "Processing purchase...", "Purchase completed");
+  const purchaseCart = async (items: { productId: string; quantity: number }[]) =>
+    withActionToast(async () => {
+      if (isBackendMode) {
+        try { const r = await apiFetch<{ orderIds: string[] }>("/api/checkout", { method: "POST", body: JSON.stringify({ items, idempotencyKey: newIdempotencyKey() }) }); invalidateAll(); return { ok: true, orderIds: r.orderIds }; }
+        catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+      }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Please sign in to complete checkout." };
+      return purchaseCartLocal(items);
+    }, "Processing checkout...", "Checkout completed");
+  const initiateDeposit = async (amount: number, provider: PaymentProvider) =>
+    withActionToast(async () => {
+      if (provider === "Flutterwave") return { ok: false, error: "Bachs HQ is the configured payment provider. Flutterwave is not enabled on the backend." };
+      if (isBackendMode) {
+        try { const r = await apiFetch<{ payment: PaymentRecord; checkoutUrl?: string }>("/api/wallet/deposit", { method: "POST", body: JSON.stringify({ amount, currency: "USD", idempotencyKey: newIdempotencyKey() }) }); invalidateAll(); return { ok: true, payment: r.payment, checkoutUrl: r.checkoutUrl }; }
+        catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+      }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Please sign in and verify your account to fund your wallet." };
+      return initiateDepositLocal(amount, provider);
+    }, "Initiating deposit...", "Deposit initiated — awaiting provider confirmation");
+  const deleteProduct = async (id: string) =>
+    withActionToast(async () => {
+      if (isBackendMode) { try { await apiFetch(`/api/admin/products/${id}`, { method: "DELETE" }); invalidateAll(); return { ok: true }; } catch (e) { return { ok: false, error: apiErrorMessage(e) }; } }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Sign in as admin to manage products." };
+      return deleteProductLocal(id);
+    }, "Deleting product...", "Product deleted");
+  const removeInventoryAccount = async (id: string) =>
+    withActionToast(async () => {
+      if (isBackendMode) { try { await apiFetch(`/api/admin/inventory/${id}`, { method: "DELETE" }); invalidateAll(); return { ok: true }; } catch (e) { return { ok: false, error: apiErrorMessage(e) }; } }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Sign in as admin to manage inventory." };
+      return removeInventoryAccountLocal(id);
+    }, "Removing inventory unit...", "Inventory unit removed");
+  const adjustCustomerWallet = async (data: { customerId: string; amount: number; direction: "credit" | "debit"; reason: string; authorizedBy: string }) =>
+    withActionToast(async () => {
+      if (!data.reason.trim()) return { ok: false, error: "An audit reason is required." };
+      if (isBackendMode) { try { await apiFetch("/api/admin/wallets", { method: "POST", body: JSON.stringify({ userId: data.customerId, amount: data.amount, direction: data.direction, reason: data.reason, idempotencyKey: newIdempotencyKey() }) }); invalidateAll(); return { ok: true }; } catch (e) { return { ok: false, error: apiErrorMessage(e) }; } }
+      if (!DEMO_FALLBACK) return { ok: false, error: "Sign in as a super admin to adjust wallets." };
+      return adjustCustomerWalletLocal(data);
+    }, "Adjusting wallet...", "Wallet adjusted");
+
   const markNotificationRead = (id: string) => {
+    if (isBackendMode) { void apiFetch("/api/notifications", { method: "PATCH", body: JSON.stringify({ id }) }).then(() => void qc.invalidateQueries({ queryKey: queryKeys.notifications })).catch(() => {}); }
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
@@ -442,9 +757,34 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     setSupportTickets((prev) => [ticket, ...prev]);
   };
 
+  const sendMessage = (orderId: string, body: string, isCredentials = false) => {
+    const message: OrderMessage = {
+      id: `msg-${Date.now().toString(36)}`,
+      orderId,
+      senderId:
+        role === "admin"
+          ? (adminSessionQ.data?.user?.id ?? "admin")
+          : activeCustomer.id,
+      senderRole: role === "admin" ? "admin" : "customer",
+      body,
+      isCredentials,
+      createdAt: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, message]);
+    if (isBackendMode) {
+      void apiFetch("/api/messages", {
+        method: "POST",
+        body: JSON.stringify({ orderId, body, isCredentials }),
+      }).catch((e) => {
+        toast.error(apiErrorMessage(e) || "Message could not be delivered to the server.");
+      });
+    }
+  };
+
   const createProduct = (data: Omit<Product, "id" | "createdAt">) => {
     const newProduct: Product = {
       ...data,
+      availability: availabilityForStock(data.stockCount),
       id: `prod-${Date.now().toString(36)}`,
       createdAt: new Date().toISOString(),
     };
@@ -452,11 +792,32 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     return newProduct;
   };
 
-  const updateProduct = (id: string, patch: Partial<Product>) => {
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  const adjustProductStock = (productId: string, delta: number) => {
+    if (delta === 0) return;
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== productId) return p;
+        const stockCount = Math.max(0, p.stockCount + delta);
+        return { ...p, stockCount, availability: availabilityForStock(stockCount) };
+      })
+    );
   };
 
-  const deleteProduct = (id: string) => {
+  const updateProduct = (id: string, patch: Partial<Product>) => {
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const next = { ...p, ...patch };
+        // Availability follows the available-unit count, always.
+        if (patch.stockCount !== undefined) {
+          next.availability = availabilityForStock(patch.stockCount);
+        }
+        return next;
+      })
+    );
+  };
+
+  const deleteProductLocal = (id: string) => {
     const hasOrders = orders.some((o) => o.productId === id);
     if (hasOrders) {
       return {
@@ -475,20 +836,36 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       addedAt: new Date().toISOString(),
     };
     setInventory((prev) => [created, ...prev]);
+    if (created.status === "available") adjustProductStock(created.productId, 1);
     return created;
   };
 
   const updateInventoryAccount = (id: string, patch: Partial<InventoryAccount>) => {
+    const before = inventory.find((a) => a.id === id);
     setInventory((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+    if (before) {
+      const wasAvailable = before.status === "available";
+      const isAvailable = (patch.status ?? before.status) === "available";
+      const beforeProduct = before.productId;
+      const afterProduct = patch.productId ?? before.productId;
+      if (beforeProduct === afterProduct) {
+        if (wasAvailable && !isAvailable) adjustProductStock(beforeProduct, -1);
+        if (!wasAvailable && isAvailable) adjustProductStock(beforeProduct, 1);
+      } else {
+        if (wasAvailable) adjustProductStock(beforeProduct, -1);
+        if (isAvailable) adjustProductStock(afterProduct, 1);
+      }
+    }
   };
 
-  const removeInventoryAccount = (id: string) => {
+  const removeInventoryAccountLocal = (id: string) => {
     const unit = inventory.find((a) => a.id === id);
     if (!unit) return { ok: false, error: "Inventory account not found." };
     if (unit.status !== "available") {
       return { ok: false, error: "Only unsold, unreserved inventory accounts can be removed." };
     }
     setInventory((prev) => prev.filter((a) => a.id !== id));
+    adjustProductStock(unit.productId, -1);
     return { ok: true };
   };
 
@@ -560,7 +937,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     );
   };
 
-  const adjustCustomerWallet = (data: {
+  const adjustCustomerWalletLocal = (data: {
     customerId: string;
     amount: number;
     direction: "credit" | "debit";
@@ -655,31 +1032,41 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     <MarketplaceContext.Provider
       value={{
         role,
-        isAdminAuthenticated: role === "admin",
+        // Admin authentication comes ONLY from the admin-domain session.
+        // (Previously a persisted localStorage role flag could satisfy this
+        // without any admin session, conflating the two identity domains.)
+        isAdminAuthenticated: isAdminUser,
         signInAsAdmin,
         signInAsCustomer,
-        signOut,
+        signOutCustomer,
+        signOutAdmin,
         activeCustomer,
         platforms,
-        categories,
-        products,
-        inventory,
-        customers,
-        orders,
-        transactions,
-        payments,
-        notifications,
+        categories: backendCategories ?? categories,
+        products: backendProducts ?? products,
+        inventory: backendInventory ?? inventory,
+        customers: backendCustomers ?? customers,
+        orders: backendOrders ?? orders,
+        transactions: backendTransactions ?? transactions,
+        payments: backendPayments ?? payments,
+        notifications: backendNotifications ?? notifications,
+        messages,
         supportTickets,
-        staff,
+        staff: backendStaff ?? staff,
         settings,
         customerPrefs,
+        verificationStatus,
+        isBackendMode,
+        adminStats: adminStatsQ.data ?? null,
         purchaseProduct,
+        purchaseCart,
         initiateDeposit,
         markNotificationRead,
         markAllNotificationsRead,
         updateCustomerProfile,
         updateCustomerPrefs,
         createSupportTicket,
+        sendMessage,
         createProduct,
         updateProduct,
         deleteProduct,

@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Search, SlidersHorizontal, Wallet } from "lucide-react";
+import { Search, SlidersHorizontal, Wallet } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatCurrency, PLATFORM_LABELS } from "@/lib/marketplace/format";
-import type { PlatformId } from "@/lib/marketplace/types";
+import type { InventoryAccount, PlatformId, Product } from "@/lib/marketplace/types";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { PlatformBadge } from "@/components/dashboard/platform-badge";
-import { StatusBadge } from "@/components/dashboard/status-badge";
+import { AccountCard } from "@/components/shop/account-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -31,14 +31,39 @@ import {
 const PAGE_SIZE = 6;
 
 export default function CustomerShopPage() {
-  const { products, categories, activeCustomer, customerPrefs } = useMarketplace();
-  const [search, setSearch] = useState("");
-  const [platform, setPlatform] = useState<string>(customerPrefs.defaultPlatformFilter);
-  const [category, setCategory] = useState<string>("all");
-  const [availability, setAvailability] = useState<string>("all");
-  const [priceRange, setPriceRange] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("newest");
-  const [page, setPage] = useState(1);
+  const { products, categories, activeCustomer, customerPrefs, inventory } = useMarketplace();
+  // All filter + pagination state lives in URL-encoded search params
+  // (?q=&platform=&category=&availability=&price=&sort=&page=) so views are
+  // shareable and pagination survives refresh/back-navigation.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const paramDefaults: Record<string, string> = {
+    q: "",
+    platform: customerPrefs.defaultPlatformFilter,
+    category: "all",
+    availability: "all",
+    price: "all",
+    sort: "newest",
+    page: "1",
+  };
+  const getParam = (key: string) => searchParams.get(key) ?? paramDefaults[key];
+  const updateParams = (patch: Record<string, string>) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === paramDefaults[key]) params.delete(key);
+      else params.set(key, value);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+  const search = getParam("q");
+  const platform = getParam("platform");
+  const category = getParam("category");
+  const availability = getParam("availability");
+  const priceRange = getParam("price");
+  const sortBy = getParam("sort");
+  const page = Math.max(1, parseInt(getParam("page"), 10) || 1);
 
   const publishedProducts = useMemo(
     () => products.filter((p) => p.status === "published"),
@@ -72,19 +97,35 @@ export default function CustomerShopPage() {
       });
   }, [publishedProducts, search, platform, category, availability, priceRange, sortBy]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Populate the shop with per-account variants: up to 5 available units
+  // per listing by default, up to 10 when a specific platform is selected.
+  // Pagination (in the URL) pages over these variant cards.
+  const variantLimit = platform !== "all" ? 10 : 5;
+  const variantItems: { product: Product; unit: InventoryAccount | undefined; key: string }[] =
+    filtered.flatMap(
+      (product): { product: Product; unit: InventoryAccount | undefined; key: string }[] => {
+    const units = inventory
+      .filter((u) => u.productId === product.id && u.status === "available")
+      .slice(0, variantLimit);
+    return units.length > 0
+      ? units.map((unit) => ({ product, unit, key: unit.id }))
+      : [{ product, unit: undefined, key: product.id }];
+  });
 
-  const resetFilters = () => {
-    setSearch("");
-    setPlatform("all");
-    setCategory("all");
-    setAvailability("all");
-    setPriceRange("all");
-    setSortBy("newest");
-    setPage(1);
-  };
+  const totalPages = Math.max(1, Math.ceil(variantItems.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = variantItems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const resetFilters = () =>
+    updateParams({
+      q: "",
+      platform: "all",
+      category: "all",
+      availability: "all",
+      price: "all",
+      sort: "newest",
+      page: "1",
+    });
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,7 +141,7 @@ export default function CustomerShopPage() {
         }
       />
 
-      <Card size="sm" className="border border-sidebar-border">
+      <Card size="sm" className="border border-border/70">
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-3 md:grid-cols-6">
             <div className="relative md:col-span-2">
@@ -109,19 +150,13 @@ export default function CustomerShopPage() {
                 placeholder="Search niche, platform, or title..."
                 className="pl-8"
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => updateParams({ q: e.target.value, page: "1" })}
               />
             </div>
 
             <Select
               value={platform}
-              onValueChange={(v) => {
-                setPlatform(v ?? "all");
-                setPage(1);
-              }}
+              onValueChange={(v) => updateParams({ platform: v ?? "all", page: "1" })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Platform" />
@@ -138,10 +173,7 @@ export default function CustomerShopPage() {
 
             <Select
               value={category}
-              onValueChange={(v) => {
-                setCategory(v ?? "all");
-                setPage(1);
-              }}
+              onValueChange={(v) => updateParams({ category: v ?? "all", page: "1" })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Category" />
@@ -160,10 +192,7 @@ export default function CustomerShopPage() {
 
             <Select
               value={priceRange}
-              onValueChange={(v) => {
-                setPriceRange(v ?? "all");
-                setPage(1);
-              }}
+              onValueChange={(v) => updateParams({ price: v ?? "all", page: "1" })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Price Range" />
@@ -178,10 +207,7 @@ export default function CustomerShopPage() {
 
             <Select
               value={availability}
-              onValueChange={(v) => {
-                setAvailability(v ?? "all");
-                setPage(1);
-              }}
+              onValueChange={(v) => updateParams({ availability: v ?? "all", page: "1" })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Availability" />
@@ -195,11 +221,11 @@ export default function CustomerShopPage() {
             </Select>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sidebar-border pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <SlidersHorizontal className="size-3.5" />
               <span>
-                Showing <strong className="text-foreground">{filtered.length}</strong> verified
+                Showing <strong className="text-foreground">{variantItems.length}</strong> verified
                 listings
               </span>
               {(search ||
@@ -217,7 +243,7 @@ export default function CustomerShopPage() {
               <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 Sort:
               </span>
-              <Select value={sortBy} onValueChange={(v) => setSortBy(v ?? "newest")}>
+              <Select value={sortBy} onValueChange={(v) => updateParams({ sort: v ?? "newest", page: "1" })}>
                 <SelectTrigger className="w-44">
                   <SelectValue />
                 </SelectTrigger>
@@ -233,7 +259,7 @@ export default function CustomerShopPage() {
       </Card>
 
       {paginated.length === 0 ? (
-        <Card className="border border-sidebar-border py-12 text-center">
+        <Card className="border border-border/70 py-12 text-center">
           <CardContent className="space-y-3">
             <p className="font-heading text-lg font-semibold">No matching account listings</p>
             <p className="text-sm text-muted-foreground">
@@ -245,90 +271,15 @@ export default function CustomerShopPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {paginated.map((product) => (
-            <Card
-              key={product.id}
-              size="sm"
-              className="flex flex-col justify-between border border-[#E5DDD1] bg-card shadow-sm transition-all hover:border-[oklch(65.33%_0.2227_34.41)]/50 hover:shadow-md"
-            >
-              <CardHeader className="border-b border-[#EAE3D8] bg-gradient-to-r from-[#FAF6F0] via-[#FFF7F3] to-[#F7F3EC] pb-4">
-                <div className="flex items-center justify-between gap-2">
-                  <PlatformBadge platform={product.platform} />
-                  <StatusBadge status={product.availability} />
-                </div>
-                <CardTitle className="mt-2 line-clamp-2 text-base normal-case">
-                  {product.title}
-                </CardTitle>
-                <p className="text-xs font-medium text-muted-foreground">{product.categoryName}</p>
-              </CardHeader>
-
-              <CardContent className="flex flex-1 flex-col gap-4 py-4">
-                <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                  {product.description}
-                </p>
-
-                <div className="grid grid-cols-2 gap-2 border border-[#E7E1D6] bg-[#F7F4EE] p-3 text-xs">
-                  <div>
-                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Audience
-                    </span>
-                    <p className="font-semibold text-foreground">{product.specs.followers}</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Engagement
-                    </span>
-                    <p className="font-semibold text-foreground">
-                      {product.specs.engagementRate}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Vintage
-                    </span>
-                    <p className="font-semibold text-foreground">{product.specs.accountAge}</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Region
-                    </span>
-                    <p className="font-semibold text-foreground">{product.specs.country}</p>
-                  </div>
-                </div>
-
-                {product.specs.originalEmail ? (
-                  <div className="inline-flex w-fit items-center gap-1.5 border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
-                    <CheckCircle2 className="size-3.5" />
-                    Original Email (OGE) Transfer Included
-                  </div>
-                ) : null}
-              </CardContent>
-
-              <CardFooter className="flex items-center justify-between border-t border-[#EAE3D8] bg-[#FAF7F2] pt-4">
-                <div>
-                  <span className="block text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                    Price · {product.stockCount} left
-                  </span>
-                  <span className="font-heading text-xl font-bold text-[oklch(56%_0.21_34.41)] tabular-nums">
-                    {formatCurrency(product.price)}
-                  </span>
-                </div>
-                <Button
-                  size="sm"
-                  render={<Link href={`/dashboard/shop/${product.id}`} />}
-                >
-                  View Details
-                  <ArrowRight className="size-3.5" />
-                </Button>
-              </CardFooter>
-            </Card>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {paginated.map(({ product, unit, key }) => (
+            <AccountCard key={key} product={product} unit={unit} />
           ))}
         </div>
       )}
 
       {totalPages > 1 ? (
-        <Card size="sm" className="border border-sidebar-border">
+        <Card size="sm" className="border border-border/70">
           <CardContent className="py-1">
             <Pagination>
               <PaginationContent>
@@ -337,7 +288,7 @@ export default function CustomerShopPage() {
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
-                      setPage((p) => Math.max(1, p - 1));
+                      updateParams({ page: String(Math.max(1, currentPage - 1)) });
                     }}
                   />
                 </PaginationItem>
@@ -348,7 +299,7 @@ export default function CustomerShopPage() {
                       isActive={p === currentPage}
                       onClick={(e) => {
                         e.preventDefault();
-                        setPage(p);
+                        updateParams({ page: String(p) });
                       }}
                     >
                       {p}
@@ -360,7 +311,7 @@ export default function CustomerShopPage() {
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
-                      setPage((p) => Math.min(totalPages, p + 1));
+                      updateParams({ page: String(Math.min(totalPages, currentPage + 1)) });
                     }}
                   />
                 </PaginationItem>
