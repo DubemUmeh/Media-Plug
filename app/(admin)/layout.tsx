@@ -26,6 +26,14 @@ export default function AdminDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-sand/45" />}>
+      <AdminDashboardContent>{children}</AdminDashboardContent>
+    </Suspense>
+  );
+}
+
+function AdminDashboardContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { orders, notifications } = useMarketplace();
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
@@ -85,11 +93,9 @@ export default function AdminDashboardLayout({
 
   return (
     <AdminRoleGuard>
-      <Suspense fallback={<div className="min-h-screen bg-sand/45" />}>
-        <DashboardShell area="admin" navGroups={navGroups}>
-          {children}
-        </DashboardShell>
-      </Suspense>
+      <DashboardShell area="admin" navGroups={navGroups}>
+        {children}
+      </DashboardShell>
     </AdminRoleGuard>
   );
 }
