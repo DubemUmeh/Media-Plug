@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Bachs, BachsWebhookError, webhooks } from "@bachs/sdk";
 import { ApiError } from "@/lib/http";
-import { env, isBachsConfigured } from "@/lib/env";
+import { env } from "@/lib/env";
 import { decimalStringFromCents } from "@/lib/crypto";
 
 /**
@@ -15,9 +15,20 @@ import { decimalStringFromCents } from "@/lib/crypto";
  */
 let client: Bachs | null = null;
 export function getBachs(): Bachs {
-  if (!isBachsConfigured()) throw new ApiError(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Bachs HQ is not configured on the server (BACHS_API_KEY / BACHS_WEBHOOK_SECRET).");
+  // The API client only needs the secret API key. The webhook signing secret is
+  // checked separately in verifyBachsWebhook, so a missing webhook secret does
+  // not take down checkout creation (and vice versa).
+  if (!env().BACHS_API_KEY) throw new ApiError(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Bachs HQ is not configured on the server (BACHS_API_KEY).");
   client ??= new Bachs({ apiKey: env().BACHS_API_KEY!, logLevel: "off" });
   return client;
+}
+/** Environment implied by the configured key prefix (same rule the SDK uses). */
+export function bachsEnvironment(): "sandbox" | "production" {
+  return (env().BACHS_API_KEY ?? "").startsWith("sk_sandbox_") ? "sandbox" : "production";
+}
+/** REST base for documented endpoints the SDK has no resource for (verified against docs.bachs.io). */
+export function bachsRestBaseUrl(): string {
+  return bachsEnvironment() === "sandbox" ? "https://sandbox-api.bachs.io/v1" : "https://api.bachs.io/v1";
 }
 export interface InitiateInput { paymentId: string; paymentRef: string; userId: string; email: string; name: string; amountCents: number; currency: string; }
 export async function createWalletFundingCheckout(input: InitiateInput) {
@@ -26,6 +37,7 @@ export async function createWalletFundingCheckout(input: InitiateInput) {
   const session = await sdk.checkoutSessions.create({
     pricing: { currency: input.currency, amount: decimalStringFromCents(input.amountCents) },
     customer: { email: input.email, name: input.name || input.email },
+    customer_creation: "always", // keep deposits on file as customers for the admin wallet
     reference: input.paymentRef,
     metadata: { paymentId: input.paymentId, paymentRef: input.paymentRef, userId: input.userId, purpose: "wallet_funding" },
     success_url: `${base}/dashboard/wallet?deposit=success&paymentRef=${encodeURIComponent(input.paymentRef)}`,
@@ -40,7 +52,7 @@ export async function fetchCheckoutSession(checkoutId: string) {
 /** Verify a Bachs delivery. Uses the official SDK verifier (raw body + headers + endpoint signing secret). */
 export function verifyBachsWebhook(rawBody: string, headers: Headers) {
   const secret = env().BACHS_WEBHOOK_SECRET;
-  if (!secret) throw new ApiError(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Bachs webhook secret is not configured.");
+  if (!secret || secret === "replace-me") throw new ApiError(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Bachs webhook secret is not configured (still set to the .env.example placeholder).");
   try { return webhooks.constructEvent(rawBody, headers, secret); }
   catch (e) { if (e instanceof BachsWebhookError) throw new ApiError(400, "INVALID_WEBHOOK_SIGNATURE", "Invalid Bachs webhook signature."); throw e; }
 }

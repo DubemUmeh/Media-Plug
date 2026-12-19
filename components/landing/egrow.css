@@ -37,26 +37,28 @@
 .egrow-landing h2,
 .egrow-landing h3,
 .egrow-landing h4 { font-family: var(--vesper-font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
-.egrow-landing *,
-.egrow-landing *::before,
-.egrow-landing *::after { box-sizing: border-box; }
-.egrow-landing h1,
-.egrow-landing h2,
-.egrow-landing h3,
-.egrow-landing h4,
-.egrow-landing p,
-.egrow-landing ul,
-.egrow-landing ol,
-.egrow-landing dl,
-.egrow-landing dd,
-.egrow-landing figure,
-.egrow-landing blockquote { margin: 0; }
-.egrow-landing ul,
-.egrow-landing ol { padding: 0; list-style: none; }
-.egrow-landing a { color: inherit; text-decoration: none; }
-.egrow-landing button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
-.egrow-landing svg { display: block; }
-.egrow-landing :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+@layer base {
+  .egrow-landing *,
+  .egrow-landing *::before,
+  .egrow-landing *::after { box-sizing: border-box; }
+  .egrow-landing h1,
+  .egrow-landing h2,
+  .egrow-landing h3,
+  .egrow-landing h4,
+  .egrow-landing p,
+  .egrow-landing ul,
+  .egrow-landing ol,
+  .egrow-landing dl,
+  .egrow-landing dd,
+  .egrow-landing figure,
+  .egrow-landing blockquote { margin: 0; }
+  .egrow-landing ul,
+  .egrow-landing ol { padding: 0; list-style: none; }
+  .egrow-landing a { color: inherit; text-decoration: none; }
+  .egrow-landing button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+  .egrow-landing svg { display: block; }
+  .egrow-landing :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+}
 .egrow-landing .mono { font-family: var(--vesper-font-mono), ui-monospace, monospace; }
 .egrow-landing .wrap { width: min(100% - 48px, var(--col)); margin-inline: auto; }
 .egrow-landing .section { padding: clamp(80px, 10vw, 136px) 0 0; }
@@ -76,27 +78,6 @@
 .egrow-landing .button-lg { height: 54px; padding: 0 26px; font-size: 16px; }
 .egrow-landing .button svg { transition: translate 0.25s var(--ease); }
 .egrow-landing .button:hover svg { translate: 3px 0; }
-
-/* Header: the transparent state sits above the untouched dark hero. */
-.egrow-landing .header { position: fixed; inset: 0 0 auto; z-index: 80; color: #f4ede6; background: transparent; border-bottom: 1px solid transparent; transition: color 0.25s, background 0.25s, border-color 0.25s, backdrop-filter 0.25s; }
-.egrow-landing .header:not(.is-scrolled) .button { background: #FEF2F2; color: var(--ink); }
-.egrow-landing .header.is-scrolled { color: var(--ink); background: #fef2f2e6; border-bottom-color: var(--line); backdrop-filter: blur(14px); }
-.egrow-landing .header-in { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-.egrow-landing .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 600; letter-spacing: -0.035em; }
-.egrow-landing .brand svg { width: 24px; height: 24px; }
-.egrow-landing .nav-links { display: flex; gap: 30px; font-size: 15px; }
-.egrow-landing .nav-links a { color: inherit; opacity: .82; transition: opacity 0.2s; }
-.egrow-landing .nav-links a:hover { opacity: 1; }
-.egrow-landing .nav-right { display: flex; align-items: center; gap: 14px; }
-.egrow-landing .nav-button { font-weight: 500; font-size: 15px; padding: 8px 4px; opacity: .86; }
-.egrow-landing .menu-button { display: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; color: inherit; }
-.egrow-landing .menu-button span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 6px 0 currentColor; translate: 0 -3px; }
-.egrow-landing .mobile-menu { position: fixed; inset: 72px 0 auto; z-index: 90; padding: 22px 24px 28px; background: #FEF2F2; color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: 0 20px 40px -30px #10111366; }
-.egrow-landing .mobile-menu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
-.egrow-landing .mobile-menu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
-.egrow-landing .mobile-menu nav { display: flex; flex-direction: column; margin-bottom: 22px; }
-.egrow-landing .mobile-menu nav a { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
-.egrow-landing .mobile-menu .button { width: 100%; }
 
 /* Approach cards. */
 .egrow-landing .steps { margin-top: clamp(34px, 4vw, 54px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -187,26 +168,10 @@
 .egrow-landing .ui-accordion-panel[data-starting-style],
 .egrow-landing .ui-accordion-panel[data-ending-style] { height: 0; }
 .egrow-landing .ui-accordion-content { padding: 0 40px 22px 0; color: var(--muted); max-width: 64ch; }
-.egrow-landing .footer { margin-top: clamp(88px, 11vw, 150px); padding: 12px 0 32px; }
-.egrow-landing .footer > .wrap { width: min(100% - 24px, 1416px); padding: clamp(28px, 4vw, 56px) clamp(18px, 3.4vw, 48px) 0; border-radius: 32px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-soft); }
 .egrow-landing .footer-lead { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr); gap: 40px; align-items: start; }
 .egrow-landing .footer-lead h2 { font-size: clamp(34px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.045em; }
 .egrow-landing .footer-cta p { color: var(--muted); font-size: 17px; max-width: 38ch; text-wrap: pretty; }
-.egrow-landing .footer-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, .6fr)); gap: 32px; padding: clamp(28px, 4vw, 48px) 0; }
-.egrow-landing .footer-brand p { margin-top: 12px; max-width: 34ch; color: var(--muted); }
-.egrow-landing .footer-cols nav { display: grid; align-content: start; gap: 10px; font-size: 15px; }
-.egrow-landing .footer-cols nav p { margin-bottom: 4px; font-weight: 600; }
-.egrow-landing .footer-cols nav a { display: inline-flex; align-items: center; gap: 4px; width: fit-content; color: var(--muted); transition: color .2s; }
-.egrow-landing .footer-cols nav a:hover { color: var(--ink); }
-.egrow-landing .credit { padding: 20px 0 24px; border-top: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; color: var(--muted); font-size: 14px; }
-.egrow-landing .credit a { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Navbar menu is independent of the hero's scene and shared UI primitives. */
-@media (max-width: 860px) {
-  .egrow-landing .nav-links,
-  .egrow-landing .nav-extra { display: none !important; }
-  .egrow-landing .menu-button { display: grid; }
-}
 @media (max-width: 900px) {
   .egrow-landing .strategy-grid { grid-template-columns: 1fr 1fr; }
   .egrow-landing .strategy-card.strategy-featured { transform: none; }
@@ -222,8 +187,7 @@
   .egrow-landing .strategy-grid,
   .egrow-landing .bento,
   .egrow-landing .faq-grid,
-  .egrow-landing .footer-lead,
-  .egrow-landing .footer-cols { grid-template-columns: 1fr; }
+  .egrow-landing .footer-lead { grid-template-columns: 1fr; }
   .egrow-landing .steps li { min-width: 0; }
   .egrow-landing .step-art { height: 210px; }
   .egrow-landing .tile,
@@ -231,5 +195,4 @@
   .egrow-landing .strategy-card { min-height: 320px; }
   .egrow-landing .principle-grid { grid-template-columns: 1fr 1fr; }
   .egrow-landing .principle-grid > div { padding: 18px 12px 18px 0; margin-right: 12px; }
-  .egrow-landing .footer > .wrap { width: min(100% - 24px, 1416px); }
 }

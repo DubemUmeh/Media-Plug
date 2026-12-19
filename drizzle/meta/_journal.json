@@ -22,6 +22,20 @@
       "when": 1797516519483,
       "tag": "0002_aspiring_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797686431214,
+      "tag": "0003_messages_sender_not_customer_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797687433391,
+      "tag": "0004_messages_read_delete_tracking",
+      "breakpoints": true
     }
   ]
 }

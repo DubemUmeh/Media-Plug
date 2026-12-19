@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatCurrency, formatDateTime } from "@/lib/marketplace/format";
 import type { DeliveryStatus, OrderStatus } from "@/lib/marketplace/types";
@@ -43,6 +43,44 @@ export default function AdminOrderDetailPage() {
     order?.deliveryStatus ?? "pending_transfer"
   );
   const [note, setNote] = useState(order?.notes ?? "");
+  const [saving, setSaving] = useState(false);
+  const [syncedOrderId, setSyncedOrderId] = useState<string | null>(null);
+
+  // Orders arrive asynchronously (react-query): on a hard refresh `order` is
+  // undefined on first render, so the initial state above would stay stuck on
+  // the defaults. Sync the form once, when the order for this page loads
+  // (render-phase adjustment — React re-renders before committing).
+  if (order && order.id !== syncedOrderId) {
+    setSyncedOrderId(order.id);
+    setOrderStatus(order.orderStatus);
+    setDeliveryStatus(order.deliveryStatus);
+    setNote(order.notes ?? "");
+  }
+
+  const handleUpdate = async () => {
+    if (!order || saving) return;
+    setSaving(true);
+    try {
+      await updateOrderStatus(order.id, orderStatus, deliveryStatus, note);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!order || saving) return;
+    setSaving(true);
+    try {
+      await updateOrderStatus(
+        order.id,
+        "cancelled",
+        "cancelled",
+        note || "Cancelled by administrator."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (!order) {
     return (
@@ -147,6 +185,7 @@ export default function AdminOrderDetailPage() {
                 <Label>Order Status</Label>
                 <Select
                   value={orderStatus}
+                  disabled={saving}
                   onValueChange={(v) => setOrderStatus((v as OrderStatus) ?? orderStatus)}
                 >
                   <SelectTrigger className="w-full">
@@ -165,6 +204,7 @@ export default function AdminOrderDetailPage() {
                 <Label>Delivery Status</Label>
                 <Select
                   value={deliveryStatus}
+                  disabled={saving}
                   onValueChange={(v) =>
                     setDeliveryStatus((v as DeliveryStatus) ?? deliveryStatus)
                   }
@@ -185,22 +225,22 @@ export default function AdminOrderDetailPage() {
                 <Textarea
                   id="ord-note"
                   rows={2}
+                  disabled={saving}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
               </div>
 
               <div className="flex flex-col gap-2">
-                <Button
-                  onClick={() => updateOrderStatus(order.id, orderStatus, deliveryStatus, note)}
-                >
-                  Update Order & Delivery
+                <Button onClick={() => void handleUpdate()} disabled={saving}>
+                  {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                  {saving ? "Updating…" : "Update Order & Delivery"}
                 </Button>
 
                 {order.orderStatus !== "cancelled" ? (
                   <AlertDialog>
                     <AlertDialogTrigger
-                      render={<Button variant="destructive" className="w-full" />}
+                      render={<Button variant="destructive" className="w-full" disabled={saving} />}
                     >
                       Cancel Order
                     </AlertDialogTrigger>
@@ -213,16 +253,10 @@ export default function AdminOrderDetailPage() {
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                        <AlertDialogCancel disabled={saving}>Keep Order</AlertDialogCancel>
                         <AlertDialogAction
-                          onClick={() =>
-                            updateOrderStatus(
-                              order.id,
-                              "cancelled",
-                              "cancelled",
-                              note || "Cancelled by administrator."
-                            )
-                          }
+                          disabled={saving}
+                          onClick={() => void handleCancel()}
                         >
                           Confirm Cancellation
                         </AlertDialogAction>

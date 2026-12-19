@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Search, SlidersHorizontal, Wallet } from "lucide-react";
+import { useCart } from "@/lib/cart/store";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { formatCurrency, PLATFORM_LABELS } from "@/lib/marketplace/format";
 import type { InventoryAccount, PlatformId, Product } from "@/lib/marketplace/types";
@@ -64,6 +66,29 @@ export default function CustomerShopPage() {
   const priceRange = getParam("price");
   const sortBy = getParam("sort");
   const page = Math.max(1, parseInt(getParam("page"), 10) || 1);
+
+  // Public-shop hand-off: arriving with ?add=<productId> (from the public
+  // /shop/[slug] purchase flow, after sign-in) adds that account to the cart
+  // once, then strips the param so a refresh doesn't add it again.
+  const addToCart = useCart((state) => state.addToCart);
+  const addParam = searchParams.get("add");
+  const addAttemptedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!addParam || addAttemptedRef.current === addParam) return;
+    const product = products.find((p) => p.id === addParam && p.status === "published");
+    if (!product) return; // products may still be loading from the backend
+    addAttemptedRef.current = addParam;
+    const result = addToCart(addParam, product.stockCount);
+    if (result.ok) {
+      toast.success("Account added to cart", { description: product.title });
+    } else {
+      toast.error(result.error ?? "Could not add this account to your cart.");
+    }
+    const params = new URLSearchParams(window.location.search);
+    params.delete("add");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [addParam, products, addToCart, pathname, router]);
 
   const publishedProducts = useMemo(
     () => products.filter((p) => p.status === "published"),

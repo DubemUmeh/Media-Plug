@@ -8,6 +8,8 @@ const schema = z.object({
   DATABASE_URL: z.string().url().optional(),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
+  // Public origin used for auth email links (verification / password reset). Required by those flows.
+  SITE_URL: z.string().url().optional(),
   // Bachs HQ — documented names: BACHS_API_KEY (sk_sandbox_/sk_live_), BACHS_WEBHOOK_SECRET (endpoint signing secret, NOT the API key)
   BACHS_API_KEY: z.string().min(1).optional(),
   BACHS_WEBHOOK_SECRET: z.string().min(1).optional(),

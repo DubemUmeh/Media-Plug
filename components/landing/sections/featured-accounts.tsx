@@ -1,15 +1,15 @@
 "use client";
 import { ExternalLink } from "lucide-react";
 import { Button } from "../ui/button";
-import { featuredAccounts } from "../content";
+import { featuredAccounts, type SocialKey } from "../content";
 import { SocialIcon } from "../social-icon";
 
 export function FeaturedAccountsSection({
   onWalletBuy,
   onDirectPay,
 }: {
-  onWalletBuy: () => void;
-  onDirectPay: (label: string, url: string) => void;
+  onWalletBuy: (platform: SocialKey) => void;
+  onDirectPay: (platform: SocialKey) => void;
 }) {
   return (
     <section className="section" id="mp-featured">
@@ -33,8 +33,8 @@ export function FeaturedAccountsSection({
               </ul>
               <div className="mt-auto flex flex-wrap items-center gap-3">
                 <strong className="text-[26px] font-semibold">{acc.price}</strong>
-                <Button size="sm" className="button button-sm" onClick={onWalletBuy}>Buy with wallet</Button>
-                <button type="button" className="button button-outline button-sm" onClick={() => onDirectPay(acc.handle, acc.paymentUrl)}>
+                <Button size="sm" className="button button-sm" onClick={() => onWalletBuy(acc.platform)}>Buy with wallet</Button>
+                <button type="button" className="button button-outline button-sm" onClick={() => onDirectPay(acc.platform)}>
                   Direct pay <ExternalLink size={13} />
                 </button>
               </div>

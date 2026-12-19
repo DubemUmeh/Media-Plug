@@ -11,6 +11,7 @@ import { getDb } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email";
+import { siteBaseUrl, withSiteBase } from "@/lib/site-url";
 import { eq } from "drizzle-orm";
 import { wallets, profiles } from "@/lib/db/schema";
 import { randomBytes } from "node:crypto";
@@ -24,21 +25,43 @@ let _auth: ReturnType<typeof createAuth> | null = null;
  */
 export function createAuth(database: BetterAuthOptions["database"] = drizzleAdapter(getDb(), { provider: "pg", schema })) {
   const e = env();
+  // Every absolute auth URL (verification + reset links, their redirects) is
+  // built from SITE_URL. BETTER_AUTH_URL stays trusted so local development on
+  // localhost keeps working when SITE_URL points at a tunnel/deployment.
+  const siteUrl = siteBaseUrl(e.SITE_URL);
+  const trustedOrigins = new Set<string>([siteUrl]);
+  try { trustedOrigins.add(new URL(e.BETTER_AUTH_URL).origin); } catch { /* schema already validated it */ }
   return betterAuth({
     appName: "Media Plug",
-    baseURL: e.BETTER_AUTH_URL,
+    baseURL: siteUrl,
+    trustedOrigins: [...trustedOrigins],
     secret: e.BETTER_AUTH_SECRET ?? "dev-only-insecure-secret-change-me-32chars!",
     database,
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false, // email verification is supported + sent; KYC verification is separate (lib/auth/guard)
       minPasswordLength: 8, maxPasswordLength: 128,
-      sendResetPassword: async ({ user, url }) => { await sendPasswordResetEmail(user.email, url); },
+      resetPasswordTokenExpiresIn: 60 * 60, // reset token valid for 1 hour
+      revokeSessionsOnPasswordReset: true, // a reset signs every existing session out
+      sendResetPassword: async ({ user, url }) => { await sendPasswordResetEmail(user.email, withSiteBase(url, siteUrl)); },
     },
-    emailVerification: { sendVerificationEmail: async ({ user, url }) => { await sendVerificationEmail(user.email, url); } },
+    emailVerification: {
+      sendOnSignUp: true, // the verification email was configured but never sent before
+      expiresIn: 60 * 60, // verification token valid for 1 hour
+      sendVerificationEmail: async ({ user, url }) => { await sendVerificationEmail(user.email, withSiteBase(url, siteUrl)); },
+    },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 * 60 } },
     advanced: { cookiePrefix: "mediaplug", useSecureCookies: process.env.NODE_ENV === "production" },
-    rateLimit: { enabled: true, window: 60, max: 100, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 5 } } },
+    rateLimit: {
+      enabled: true, window: 60, max: 100,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 5 },
+        // Abuse protection for the recovery flows (per IP + path).
+        "/request-password-reset": { window: 60, max: 5 },
+        "/reset-password": { window: 60, max: 10 }, "/reset-password/*": { window: 60, max: 10 },
+        "/send-verification-email": { window: 60, max: 5 },
+      },
+    },
     databaseHooks: {
       user: { create: { after: async (user) => {
         // Every registered user gets a profile + wallet (server-side, never client-controlled).

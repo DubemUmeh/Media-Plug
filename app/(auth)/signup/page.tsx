@@ -17,6 +17,14 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // Honor ?callbackUrl= (validated like the login page) so purchase-intent
+  // redirects (/dashboard/shop?add=…) survive the sign-up → log-in step.
+  const [callbackUrl] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("callbackUrl");
+    return raw && raw.startsWith("/") && !raw.startsWith("//") && raw.startsWith("/dashboard") ? raw : null;
+  });
+  const loginHref = callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +41,7 @@ export default function SignupPage() {
     setLoading(true);
     const toastId = toast.loading("Creating your account...");
     try {
-      const res = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password });
+      const res = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, callbackURL: "/verify-email?flow=verify" });
       if (res.error) {
         const demoOk = process.env.NEXT_PUBLIC_DEMO_FALLBACK === "true";
         if (demoOk && !res.error.status) {
@@ -76,8 +84,11 @@ export default function SignupPage() {
           <p className="mt-1 text-emerald-800">
             Welcome to Media Plug, {name}. You can now sign in and access your wallet.
           </p>
+          <p className="mt-1 text-xs text-emerald-700">
+            We also sent a verification link to {email} to confirm your address.
+          </p>
           <Link
-            href="/login"
+            href={loginHref}
             className="mt-3 inline-block text-xs font-semibold underline underline-offset-4"
           >
             Continue to log in

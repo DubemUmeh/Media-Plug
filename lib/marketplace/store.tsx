@@ -21,7 +21,7 @@ import { apiFetch, ApiClientError, newIdempotencyKey } from '@/lib/api-client';
 import { toast } from "sonner";
 import { authClient } from '@/lib/auth/auth-client';
 import { adminAuthClient } from '@/lib/auth/admin-auth-client';
-import { useWalletQuery, useProductsQuery, useCategoriesQuery, useOrdersQuery, useNotificationsQuery, useAdminUsersQuery, useAdminOrdersQuery, useAdminPaymentsQuery, useAdminTransactionsQuery, useAdminInventoryQuery, useAdminStatsQuery, useAdminStaffQuery } from '@/hooks/queries';
+import { useWalletQuery, useProductsQuery, useCategoriesQuery, useOrdersQuery, useNotificationsQuery, useAdminNotificationsQuery, useAdminUsersQuery, useAdminOrdersQuery, useAdminPaymentsQuery, useAdminTransactionsQuery, useAdminInventoryQuery, useAdminStatsQuery, useAdminStaffQuery } from '@/hooks/queries';
 import { queryKeys } from '@/providers/query-provider';
 const DEMO_FALLBACK = process.env.NEXT_PUBLIC_DEMO_FALLBACK === "true";
 import type {
@@ -109,7 +109,14 @@ interface MarketplaceContextValue {
   updateCustomerProfile: (data: { name: string; email: string; phone: string }) => void;
   updateCustomerPrefs: (patch: Partial<CustomerPreferences>) => void;
   createSupportTicket: (data: { subject: string; category: string; message: string }) => void;
-  sendMessage: (orderId: string, body: string, isCredentials?: boolean) => void;
+  sendMessage: (
+    orderId: string,
+    body: string,
+    isCredentials?: boolean,
+    area?: "customer" | "admin"
+  ) => void;
+  /** Demo-mode only: removes the order's whole thread from local state. */
+  deleteThreadMessages: (orderId: string) => void;
 
   // Admin actions
   createProduct: (product: Omit<Product, "id" | "createdAt">) => Product;
@@ -126,7 +133,7 @@ interface MarketplaceContextValue {
     orderStatus: OrderStatus,
     deliveryStatus: DeliveryStatus,
     note?: string
-  ) => void;
+  ) => Promise<{ ok: boolean; error?: string }>;
   toggleCustomerStatus: (customerId: string) => void;
   adjustCustomerWallet: (data: {
     customerId: string;
@@ -179,6 +186,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const categoriesQ = useCategoriesQuery();
   const ordersQ = useOrdersQuery(isBackendMode);
   const notificationsQ = useNotificationsQuery(isBackendMode);
+  const adminNotificationsQ = useAdminNotificationsQuery(isAdminUser);
   const adminUsersQ = useAdminUsersQuery(isAdminUser);
   const adminOrdersQ = useAdminOrdersQuery(isAdminUser);
   const adminPaymentsQ = useAdminPaymentsQuery(isAdminUser);
@@ -191,12 +199,24 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const backendWallet = walletQ.data as { customer?: Customer; transactions?: Transaction[]; payments?: PaymentRecord[]; verificationStatus?: string } | undefined;
   const backendOrders = (isAdminUser ? (adminOrdersQ.data as Order[] | undefined) : undefined) ?? (ordersQ.data as Order[] | undefined);
   const backendNotifications = notificationsQ.data as MarketplaceNotification[] | undefined;
+  const backendAdminNotifications = adminNotificationsQ.data as MarketplaceNotification[] | undefined;
+  // Combined backend notifications from BOTH identity domains (deduped by
+  // id — "all"-audience rows appear in both lists). Consumers filter by
+  // audience, so the customer bell shows customer events (incl. messages)
+  // and the admin bell shows admin events. Previously only the customer
+  // list was fetched, so the admin bell fell back to demo data.
+  const combinedBackendNotifications = useMemo(() => {
+    if (backendNotifications === undefined && backendAdminNotifications === undefined) return undefined;
+    const byId = new Map<string, MarketplaceNotification>();
+    for (const n of [...(backendNotifications ?? []), ...(backendAdminNotifications ?? [])]) byId.set(n.id, n);
+    return [...byId.values()];
+  }, [backendNotifications, backendAdminNotifications]);
   const backendCustomers = adminUsersQ.data as Customer[] | undefined;
   const backendTransactions = (isAdminUser ? (adminTransactionsQ.data as Transaction[] | undefined) : undefined) ?? backendWallet?.transactions;
   const backendPayments = (isAdminUser ? (adminPaymentsQ.data as PaymentRecord[] | undefined) : undefined) ?? backendWallet?.payments;
   const backendInventory = adminInventoryQ.data as InventoryAccount[] | undefined;
   const backendStaff = adminStaffQ.data as StaffMember[] | undefined;
-  const invalidateAll = () => { void qc.invalidateQueries({ queryKey: queryKeys.wallet }); void qc.invalidateQueries({ queryKey: queryKeys.orders }); void qc.invalidateQueries({ queryKey: queryKeys.notifications }); void qc.invalidateQueries({ queryKey: ["products"] }); void qc.invalidateQueries({ queryKey: queryKeys.adminOrders }); void qc.invalidateQueries({ queryKey: queryKeys.adminTransactions }); void qc.invalidateQueries({ queryKey: queryKeys.adminUsers }); void qc.invalidateQueries({ queryKey: queryKeys.adminInventory }); void qc.invalidateQueries({ queryKey: ["admin-payments"] }); };
+  const invalidateAll = () => { void qc.invalidateQueries({ queryKey: queryKeys.wallet }); void qc.invalidateQueries({ queryKey: queryKeys.orders }); void qc.invalidateQueries({ queryKey: queryKeys.notifications }); void qc.invalidateQueries({ queryKey: ["products"] }); void qc.invalidateQueries({ queryKey: queryKeys.adminOrders }); void qc.invalidateQueries({ queryKey: queryKeys.adminTransactions }); void qc.invalidateQueries({ queryKey: queryKeys.adminUsers }); void qc.invalidateQueries({ queryKey: queryKeys.adminInventory }); void qc.invalidateQueries({ queryKey: ["admin-payments"] }); void qc.invalidateQueries({ queryKey: ["admin-notifications"] }); };
   // Domain-scoped invalidation for sign-out: ending one identity domain must
   // not disturb the other domain's cached data or session.
   const invalidateCustomerQueries = () => { void qc.invalidateQueries({ queryKey: queryKeys.me }); void qc.invalidateQueries({ queryKey: queryKeys.wallet }); void qc.invalidateQueries({ queryKey: queryKeys.orders }); void qc.invalidateQueries({ queryKey: queryKeys.notifications }); void qc.invalidateQueries({ queryKey: queryKeys.verification }); };
@@ -722,12 +742,36 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       return adjustCustomerWalletLocal(data);
     }, "Adjusting wallet...", "Wallet adjusted");
 
+  const invalidateNotificationQueries = () => {
+    void qc.invalidateQueries({ queryKey: queryKeys.notifications });
+    void qc.invalidateQueries({ queryKey: ["admin-notifications"] });
+  };
+
   const markNotificationRead = (id: string) => {
-    if (isBackendMode) { void apiFetch("/api/notifications", { method: "PATCH", body: JSON.stringify({ id }) }).then(() => void qc.invalidateQueries({ queryKey: queryKeys.notifications })).catch(() => {}); }
+    // Pick the identity domain from the notification's audience so admin
+    // alerts are marked read against the admin session (and vice versa).
+    const target =
+      combinedBackendNotifications?.find((n) => n.id === id) ??
+      notifications.find((n) => n.id === id);
+    const useAdmin = target?.audience === "admin" && isAdminUser;
+    if (useAdmin || isBackendMode) {
+      void apiFetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "x-mp-area": useAdmin ? "admin" : "customer" },
+        body: JSON.stringify({ id }),
+      }).then(invalidateNotificationQueries).catch(() => {});
+    }
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const markAllNotificationsRead = (audience: "customer" | "admin") => {
+    if (audience === "admin" ? isAdminUser : isBackendMode) {
+      void apiFetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "x-mp-area": audience },
+        body: JSON.stringify({ all: true }),
+      }).then(invalidateNotificationQueries).catch(() => {});
+    }
     setNotifications((prev) =>
       prev.map((n) =>
         n.audience === audience || n.audience === "all" ? { ...n, read: true } : n
@@ -757,28 +801,34 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     setSupportTickets((prev) => [ticket, ...prev]);
   };
 
-  const sendMessage = (orderId: string, body: string, isCredentials = false) => {
+  // Local/demo send path. The backend (signed-in) path is handled by
+  // MessagesPage via /api/messages directly, because the acting identity
+  // depends on which area (customer vs admin) the page belongs to — the two
+  // sessions coexist in one browser, so a single tab-local role hint (which
+  // resets on refresh) must never decide who is sending.
+  const sendMessage = (
+    orderId: string,
+    body: string,
+    isCredentials = false,
+    area?: "customer" | "admin"
+  ) => {
+    const fromAdmin = area ? area === "admin" : role === "admin";
     const message: OrderMessage = {
       id: `msg-${Date.now().toString(36)}`,
       orderId,
-      senderId:
-        role === "admin"
-          ? (adminSessionQ.data?.user?.id ?? "admin")
-          : activeCustomer.id,
-      senderRole: role === "admin" ? "admin" : "customer",
+      senderId: fromAdmin
+        ? (adminSessionQ.data?.user?.id ?? "admin")
+        : activeCustomer.id,
+      senderRole: fromAdmin ? "admin" : "customer",
       body,
       isCredentials,
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, message]);
-    if (isBackendMode) {
-      void apiFetch("/api/messages", {
-        method: "POST",
-        body: JSON.stringify({ orderId, body, isCredentials }),
-      }).catch((e) => {
-        toast.error(apiErrorMessage(e) || "Message could not be delivered to the server.");
-      });
-    }
+  };
+
+  const deleteThreadMessages = (orderId: string) => {
+    setMessages((prev) => prev.filter((m) => m.orderId !== orderId));
   };
 
   const createProduct = (data: Omit<Product, "id" | "createdAt">) => {
@@ -891,12 +941,34 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     );
   };
 
-  const updateOrderStatus = (
+  const updateOrderStatus = async (
     orderId: string,
     orderStatus: OrderStatus,
     deliveryStatus: DeliveryStatus,
     note?: string
-  ) => {
+  ): Promise<{ ok: boolean; error?: string }> => {
+    // Backend path: persist through PATCH /api/admin/orders/[id]. This MUST
+    // key off the admin-domain session — `isBackendMode` only tracks the
+    // customer session, so an admin-only browser would never call the API
+    // and the change would silently vanish on refetch/refresh (the orders
+    // list is served from react-query data, which overrides local state).
+    if (isAdminUser) {
+      return withActionToast(async () => {
+        try {
+          await apiFetch(`/api/admin/orders/${orderId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ orderStatus, deliveryStatus, note }),
+          });
+          invalidateAll();
+          return { ok: true };
+        } catch (e) {
+          return { ok: false, error: apiErrorMessage(e) };
+        }
+      }, "Updating order...", "Order updated");
+    }
+    if (!DEMO_FALLBACK) {
+      return { ok: false, error: "Sign in as an administrator to update this order." };
+    }
     const nowIso = new Date().toISOString();
     setOrders((prev) =>
       prev.map((o) => {
@@ -921,6 +993,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         };
       })
     );
+    return { ok: true };
   };
 
   const toggleCustomerStatus = (customerId: string) => {
@@ -1049,7 +1122,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         orders: backendOrders ?? orders,
         transactions: backendTransactions ?? transactions,
         payments: backendPayments ?? payments,
-        notifications: backendNotifications ?? notifications,
+        notifications: combinedBackendNotifications ?? notifications,
         messages,
         supportTickets,
         staff: backendStaff ?? staff,
@@ -1067,6 +1140,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         updateCustomerPrefs,
         createSupportTicket,
         sendMessage,
+        deleteThreadMessages,
         createProduct,
         updateProduct,
         deleteProduct,

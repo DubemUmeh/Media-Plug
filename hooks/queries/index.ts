@@ -35,7 +35,12 @@ export function useVerificationQuery(enabled = true) {
 }
 export function useNotificationsQuery(enabled = true) {
   const { data: session } = useSession();
-  return useQuery({ queryKey: queryKeys.notifications, enabled: enabled && Boolean(session?.user), queryFn: () => apiFetch("/api/notifications") });
+  // x-mp-area selects the customer identity domain server-side (both
+  // sessions' cookies coexist in one browser).
+  return useQuery({ queryKey: queryKeys.notifications, enabled: enabled && Boolean(session?.user), queryFn: () => apiFetch("/api/notifications", { headers: { "x-mp-area": "customer" } }) });
+}
+export function useAdminNotificationsQuery(enabled = true) {
+  return useQuery({ queryKey: ["admin-notifications"], enabled, queryFn: () => apiFetch("/api/notifications", { headers: { "x-mp-area": "admin" } }) });
 }
 export function useAdminStatsQuery(enabled = true) { return useQuery({ queryKey: queryKeys.adminStats, enabled, queryFn: () => apiFetch("/api/admin/stats") }); }
 export function useAdminUsersQuery(enabled = true) { return useQuery({ queryKey: queryKeys.adminUsers, enabled, queryFn: () => apiFetch("/api/admin/users") }); }

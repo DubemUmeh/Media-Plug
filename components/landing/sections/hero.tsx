@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import type { CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Check, RotateCcw, ShieldCheck } from "lucide-react";
@@ -16,12 +16,48 @@ const floatingHeroIcons: {
   accent: string;
   delay: number;
 }[] = [
-  { id: "instagram", posClass: "min-[821px]:top-[4%] min-[821px]:left-[2%] min-[1121px]:left-[2%] min-[821px]:-rotate-[7deg]", accent: "#E1306C", delay: 0 },
-  { id: "youtube", posClass: "min-[821px]:top-[44%] min-[821px]:-left-[1%] min-[821px]:rotate-[5deg] max-[820px]:-translate-y-1", accent: "#FF4D4D", delay: 0.4 },
-  { id: "telegram", posClass: "min-[821px]:bottom-[4%] min-[821px]:left-[7%] max-[1120px]:min-[821px]:left-[3%] min-[821px]:-rotate-[4deg]", accent: "#26A5E4", delay: 0.8 },
-  { id: "tiktok", posClass: "min-[821px]:top-[6%] min-[821px]:right-[3%] max-[1120px]:min-[821px]:right-[1%] min-[821px]:rotate-[7deg]", accent: "#25F4EE", delay: 0.2 },
-  { id: "x", posClass: "min-[821px]:top-[46%] min-[821px]:-right-[1%] min-[821px]:-rotate-[6deg] max-[820px]:-translate-y-1", accent: "#f4ede6", delay: 0.6 },
-  { id: "snapchat", posClass: "min-[821px]:bottom-[2%] min-[821px]:right-[7%] max-[1120px]:min-[821px]:right-[3%] min-[821px]:rotate-[5deg]", accent: "#FFFC00", delay: 1.0 },
+  {
+    id: "instagram",
+    posClass:
+      "top-[2%] left-0 -rotate-[7deg] min-[821px]:top-[4%] min-[821px]:left-[2%]",
+    accent: "#E1306C",
+    delay: 0,
+  },
+  {
+    id: "youtube",
+    posClass:
+      "top-[44%] left-0 rotate-[5deg] min-[821px]:-left-[1%]",
+    accent: "#FF4D4D",
+    delay: 0.4,
+  },
+  {
+    id: "telegram",
+    posClass:
+      "bottom-[4%] left-1 -rotate-[4deg] min-[821px]:left-[3%] min-[1121px]:left-[7%]",
+    accent: "#26A5E4",
+    delay: 0.8,
+  },
+  {
+    id: "tiktok",
+    posClass:
+      "top-[2%] right-0 rotate-[7deg] min-[821px]:top-[6%] min-[821px]:right-[1%] min-[1121px]:right-[3%]",
+    accent: "#25F4EE",
+    delay: 0.2,
+  },
+  {
+    id: "x",
+    posClass:
+      "top-[44%] right-0 -rotate-[6deg] min-[821px]:top-[46%] min-[821px]:-right-[1%]",
+    accent: "#f4ede6",
+    delay: 0.6,
+  },
+  {
+    id: "snapchat",
+    posClass:
+      "bottom-[4%] right-1 rotate-[5deg] min-[821px]:bottom-[2%] min-[821px]:right-[3%] min-[1121px]:right-[7%]",
+    accent: "#FFFC00",
+    delay: 1.0,
+  },
 ];
 
 function AccountPreview({
@@ -186,16 +222,16 @@ export function HeroSection({
       <Stars />
       <Hills />
 
-      <div className="w-[min(100%-36px,1160px)] sm:w-[min(100%-48px,1160px)] mx-auto relative flex justify-center items-center max-[820px]:flex-col">
+      <div className="w-[min(100%-36px,1160px)] sm:w-[min(100%-48px,1160px)] mx-auto relative flex justify-center items-center">
         <div
-          className="absolute -inset-y-2.5 inset-x-0 pointer-events-none z-[1] max-[820px]:relative max-[820px]:inset-auto max-[820px]:flex max-[820px]:flex-wrap max-[820px]:justify-center max-[820px]:gap-2.5 max-[820px]:mb-5"
+          className="absolute -inset-y-2.5 inset-x-0 pointer-events-none z-[1]"
           aria-hidden="true"
         >
           {floatingHeroIcons.map((item) => (
             <motion.div
               key={item.id}
               className={cx(
-                "min-[821px]:absolute inline-flex items-center backdrop-blur-[10px] text-(--vesper-ink) text-[13px] font-medium shadow-[0_18px_40px_-16px_rgba(8,7,24,0.7)] [&_svg]:text-(--mp-accent,var(--vesper-primary))",
+                "absolute inline-flex items-center backdrop-blur-[10px] text-(--vesper-ink) text-[13px] font-medium shadow-[0_18px_40px_-16px_rgba(8,7,24,0.7)] [&_svg]:text-(--mp-accent,var(--vesper-primary)) max-[820px]:scale-90 max-[520px]:scale-[0.82]",
                 item.posClass,
               )}
               style={{ "--mp-accent": item.accent } as CSSProperties}
@@ -212,8 +248,8 @@ export function HeroSection({
           ))}
         </div>
 
-        <div className="relative z-[2] max-w-[720px] text-center">
-          <h1 className="mt-[26px] mx-auto font-light text-[clamp(46px,6.6vw,92px)] leading-[0.94] tracking-[-0.035em] text-balance">
+        <div className="relative z-[2] max-w-[720px] text-center max-[820px]:px-9 max-[480px]:px-8">
+          <h1 className="mt-[26px] max-[820px]:mt-2 mx-auto font-light text-[clamp(36px,6.6vw,92px)] leading-[0.94] tracking-[-0.035em] text-balance">
             Skip the cold start.
             <br />
             Own the <em>audience.</em>

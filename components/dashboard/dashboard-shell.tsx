@@ -561,7 +561,7 @@ export function DashboardShell({
 
       {sidebar}
 
-      <div className={desktopOpen ? "lg:pl-(--sidebar-width)" : "lg:pl-0"}>
+      <div className={cn("min-w-0", desktopOpen ? "lg:pl-(--sidebar-width)" : "lg:pl-0")}>
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#D9D9D9] bg-background/85 px-4 py-3 backdrop-blur">
           <div className="flex min-w-0 items-center gap-3">
@@ -639,10 +639,10 @@ export function DashboardShell({
         </header>
 
         {/* Page content */}
-        <main className="p-4 sm:p-6 lg:p-8">
+        <main className="min-w-0 p-4 sm:p-6 lg:p-8">
           <div
             key={pathname}
-            className="mx-auto w-full max-w-7xl animate-in fade-in slide-in-from-bottom-2 duration-300"
+            className="mx-auto w-full min-w-0 max-w-7xl animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
             {area === "customer" && settings.maintenance.enabled ? (
               <Alert className="mb-5 border-[#FDE68A] bg-[#FFFBEB] text-[#713F12]">

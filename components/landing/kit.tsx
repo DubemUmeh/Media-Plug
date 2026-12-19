@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
@@ -44,7 +44,7 @@ export function Toast({ toast }: { toast: ToastMessage | null }) {
             transition={spring}
           >
             <span className="font-semibold text-[14px]">{toast.title}</span>
-            <span className="text-[13px] opacity-75">{toast.description}</span>
+            <span className="text-[13px] opacity-80">{toast.description}</span>
           </motion.div>
         )}
       </AnimatePresence>

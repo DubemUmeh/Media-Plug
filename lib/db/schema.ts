@@ -222,10 +222,23 @@ export const notifications = pgTable("notifications", {
 export const messages = pgTable("messages", {
   id: text("id").primaryKey(),
   orderId: text("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
-  senderId: text("sender_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  // Plain text, deliberately NOT a FK: senders span two identity domains —
+  // customers (`user.id`, sender_role "customer") and administrators
+  // (`admins.id`, sender_role "admin"/"super_admin") — so no single FK can
+  // reference both. sender_role distinguishes the domain (same pattern as
+  // audit_logs.actor_id). A FK to `user` rejected every admin insert.
+  senderId: text("sender_id").notNull(),
   senderRole: text("sender_role").notNull(), // customer|admin|super_admin
   body: text("body").notNull(), // AES-256-GCM ciphertext (lib/crypto v1) when isCredentials, else plaintext
   isCredentials: boolean("is_credentials").default(false).notNull(),
+  // Per-side read/deleted tracking. Each side has its own pair so one side
+  // reading or deleting a message never affects the other side's view:
+  // deleting sets only your side's timestamp (hide-for-me), the message
+  // remains visible to the other party.
+  readByCustomerAt: timestamp("read_by_customer_at"),
+  readByAdminAt: timestamp("read_by_admin_at"),
+  deletedByCustomerAt: timestamp("deleted_by_customer_at"),
+  deletedByAdminAt: timestamp("deleted_by_admin_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [index("msg_order_idx").on(t.orderId), index("msg_sender_idx").on(t.senderId)]);
 

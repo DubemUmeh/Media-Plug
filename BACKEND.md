@@ -33,12 +33,37 @@ and notified. Submit via the Verification card in Settings → Profile.
 ## Money flow
 Deposit: `POST /api/wallet/deposit` (auth+verified+limits+idempotency) → pending `payments` row →
 Bachs `checkoutSessions.create({pricing:{currency,amount:"42.00"}, reference:paymentRef, metadata})`
-→ browser redirected to hosted `checkout_url` → Bachs webhook `POST /api/webhooks/bachs`
+→ the deposit page opens Bachs' official overlay (`@bachs/js` → `loadBachs()` →
+`Bachs.Checkout.open({ checkoutUrl, onEvent })`, component `components/payments/bachs-checkout-overlay.tsx`)
+with the hosted `checkout_url` as fallback → Bachs webhook `POST /api/webhooks/bachs`
 (SDK `constructEvent` on raw body; amount/currency/reference re-checked) → ledger credit exactly once.
-Close-popup recovery: `GET /api/wallet/deposit/:id` re-fetches the session server-side.
-No credit ever comes from a redirect/success flag.
+Close-popup recovery: `GET /api/wallet/deposit?paymentRef=` / `GET /api/wallet/deposit/:id`
+re-verifies the session server-side (`reconcilePaymentFromBachs`).
+No credit ever comes from a redirect/success flag or an overlay event.
 Checkout: `POST /api/checkout {items:[{productId,quantity}], idempotencyKey}` — prices/stock from DB only.
 Order lifecycle: paid → processing/in_escrow → admin marks delivered → completed/disputed/cancelled (+refund).
+
+## Webhook rules (`lib/payments/webhook.service.ts`)
+- Verified with the SDK on the raw body (`X-Bachs-Signature-V2`, 300s tolerance); the placeholder
+  secret `replace-me` is rejected explicitly.
+- `collection.succeeded` fulfils; `checkout.completed` only when `data.payment_status === "paid"`.
+- A success credits only when amount AND currency exactly match the pending record; otherwise the
+  payment is flagged `needs_reconciliation` and audited.
+- `collection.failed` / `checkout.expired` / `checkout.cancelled` never downgrade a verified payment.
+- `collection.underpaid/overpaid` flag reconciliation; `refund.*`, `payout.*`, `dispute.*`,
+  `customer.subscription.*` are recorded + audited (never credited to the customer wallet).
+- Dedup on provider event id; DB errors propagate (5xx) so Bachs retries.
+
+## Admin wallet (`/admin/admin-wallet`)
+Live Bachs merchant account console (admin domain auth). `lib/payments/bachs-admin.ts` wraps the
+official SDK (balances, payments, payouts, payout destinations, payout quotes, subscriptions) and the
+documented REST API for resources the SDK has no class for (customers, refunds, webhook endpoints/events,
+request logs) at `sandbox-api.bachs.io/v1` or `api.bachs.io/v1` by key prefix.
+Routes under `app/api/admin/bachs/*`: overview, balances, payments, customers, payouts (+quote/initiate),
+subscriptions, webhooks (+official resend), logs, refunds (+create).
+Reads require an admin session; refunds and payouts require Super Admin, are idempotent (Idempotency-Key),
+confirmed in the UI, and written to the audit log. Bachs' own statuses are shown as-is: a refund stays
+`processing` and a payout `pending` until Bachs says otherwise.
 
 ## Setup
 ```bash

@@ -23,6 +23,9 @@ import { createAdminAuth } from "@/lib/auth/admin-auth";
  */
 
 const BASE = "http://localhost:3000";
+// Customer auth builds its absolute URLs from SITE_URL (see lib/auth/auth.ts);
+// the test app is served at BASE.
+process.env.SITE_URL = BASE;
 const CUSTOMER = { name: "Customer One", email: "customer@example.com", password: "customer-pass-1" };
 const ADMIN = { name: "Admin One", email: "admin@example.com", password: "admin-pass-123" };
 const DAY_MS = 24 * 60 * 60 * 1000;

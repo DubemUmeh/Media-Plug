@@ -65,6 +65,20 @@ export async function requireAdmin(): Promise<AuthUser> {
 export async function requireSuperAdmin(): Promise<AuthUser> {
   const u = await requireAdmin(); if (u.role !== "super_admin") throw forbidden("Super Admin access required."); return u;
 }
+/**
+ * Resolve the acting identity for dual-domain endpoints (messages,
+ * notifications). Customer and admin sessions are separate Better Auth
+ * domains whose cookies coexist in one browser, so the client states which
+ * area it is acting from (`x-mp-area` header) and we verify THAT domain's
+ * session — the header only selects which session to check, it can never
+ * grant access on its own. Without the header we fall back to admin-first.
+ */
+export async function getAreaActor(req: Request): Promise<AuthUser | null> {
+  const area = req.headers.get("x-mp-area");
+  if (area === "admin") return getAdminSessionUser();
+  if (area === "customer") return getSessionUser();
+  return (await getAdminSessionUser()) ?? (await getSessionUser());
+}
 export async function getVerificationStatus(userId: string): Promise<VerificationStatus> {
   const db = getDb();
   const [p] = await db.select({ s: profiles.verificationStatus }).from(profiles).where(eq(profiles.userId, userId));

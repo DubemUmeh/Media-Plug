@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UserPlus } from "lucide-react";
+import { Loader2, Pencil, UserPlus } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import { adminAuthClient } from "@/lib/auth/admin-auth-client";
@@ -34,12 +34,15 @@ import {
 } from "@/components/ui/table";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+
+type StaffRow = StaffMember & { dbRole: DbRole };
 
 type DbRole = Extract<Role, "admin" | "super_admin">;
 
@@ -62,6 +65,14 @@ export default function AdminRolesSettingsPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<DbRole>("admin");
+  const [inviting, setInviting] = useState(false);
+  // Edit dialog state
+  const [editing, setEditing] = useState<StaffRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editRole, setEditRole] = useState<DbRole>("admin");
+  const [editDisabled, setEditDisabled] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const staffQuery = useQuery({
     queryKey: ["admin-staff"],
@@ -78,48 +89,59 @@ export default function AdminRolesSettingsPage() {
   const invalidateStaff = () =>
     void qc.invalidateQueries({ queryKey: ["admin-staff"] });
 
-  const handleRoleChange = async (member: StaffMember, dbRole: DbRole) => {
-    const tid = toast.loading("Updating role...");
-    try {
-      if (isBackendMode) {
-        await apiFetch(`/api/admin/staff/${member.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ role: dbRole }),
-        });
-        await invalidateStaff();
-      } else {
-        updateStaffMember(member.id, {
-          role: roleLabel(dbRole) as StaffMember["role"],
-          permissions: permissionsFor(dbRole),
-        });
-      }
-      toast.success(`${member.name} is now ${roleLabel(dbRole)}`, { id: tid });
-    } catch (e) {
-      toast.error(e instanceof ApiClientError ? e.message : "Could not update role.", { id: tid });
-    }
+  const openEdit = (member: StaffRow) => {
+    setEditing(member);
+    setEditName(member.name);
+    setEditEmail(member.email);
+    setEditRole(member.dbRole);
+    setEditDisabled(member.status === "cancelled");
   };
 
-  const handleRemoveAccess = async (member: StaffMember) => {
-    const tid = toast.loading("Removing admin access...");
+  const handleEditSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || savingEdit || !editName.trim() || !editEmail.trim()) return;
+    setSavingEdit(true);
+    const tid = toast.loading("Saving administrator...");
     try {
       if (isBackendMode) {
-        await apiFetch(`/api/admin/staff/${member.id}`, {
+        await apiFetch(`/api/admin/staff/${editing.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ disabled: true }),
+          body: JSON.stringify({
+            name: editName.trim(),
+            email: editEmail.trim(),
+            role: editRole,
+            disabled: editDisabled,
+          }),
         });
         await invalidateStaff();
       } else {
-        updateStaffMember(member.id, { status: "cancelled" });
+        updateStaffMember(editing.id, {
+          name: editName.trim(),
+          email: editEmail.trim(),
+          role: roleLabel(editRole) as StaffMember["role"],
+          permissions: permissionsFor(editRole),
+          status: editDisabled
+            ? "cancelled"
+            : editing.status === "cancelled"
+              ? "active"
+              : editing.status,
+        });
       }
-      toast.success(`${member.name}'s admin access removed`, { id: tid });
-    } catch (e) {
-      toast.error(e instanceof ApiClientError ? e.message : "Could not remove access.", { id: tid });
+      toast.success(`${editName.trim()} updated`, { id: tid });
+      setEditing(null);
+    } catch (err) {
+      toast.error(err instanceof ApiClientError ? err.message : "Could not save administrator.", {
+        id: tid,
+      });
+    } finally {
+      setSavingEdit(false);
     }
   };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || (isBackendMode && password.length < 8)) return;
+    if (inviting || !name.trim() || !email.trim() || (isBackendMode && password.length < 8)) return;
+    setInviting(true);
     const tid = toast.loading("Inviting staff member...");
     try {
       if (isBackendMode) {
@@ -151,6 +173,8 @@ export default function AdminRolesSettingsPage() {
       toast.error(err instanceof ApiClientError ? err.message : "Could not invite staff member.", {
         id: tid,
       });
+    } finally {
+      setInviting(false);
     }
   };
 
@@ -161,7 +185,13 @@ export default function AdminRolesSettingsPage() {
         title="Administrative Roles & Staff"
         description="Manage internal MediaPlugs administrators, role scopes, and permissions. Changes are saved to the database (super admins only)."
         actions={
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog
+            open={open}
+            onOpenChange={(next) => {
+              if (inviting) return;
+              setOpen(next);
+            }}
+          >
             <DialogTrigger render={<Button />}>
               <UserPlus className="size-3.5" />
               Invite Staff
@@ -177,6 +207,7 @@ export default function AdminRolesSettingsPage() {
                     id="st-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    disabled={inviting}
                     required
                   />
                 </div>
@@ -188,6 +219,7 @@ export default function AdminRolesSettingsPage() {
                     placeholder="name@mediaplugs.io"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    disabled={inviting}
                     required
                   />
                 </div>
@@ -197,6 +229,7 @@ export default function AdminRolesSettingsPage() {
                     id="st-password"
                     type="password"
                     autoComplete="new-password"
+                    disabled={inviting}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min. 8 characters — hashed before storage"
@@ -208,6 +241,7 @@ export default function AdminRolesSettingsPage() {
                   <Label>Role</Label>
                   <Select
                     value={role}
+                    disabled={inviting}
                     onValueChange={(v) => setRole((v as DbRole) ?? "admin")}
                   >
                     <SelectTrigger className="w-full">
@@ -221,8 +255,9 @@ export default function AdminRolesSettingsPage() {
                 </div>
               </form>
               <DialogFooter>
-                <Button type="submit" form="invite-staff-form">
-                  Send Staff Invite
+                <Button type="submit" form="invite-staff-form" disabled={inviting}>
+                  {inviting ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                  {inviting ? "Inviting…" : "Send Staff Invite"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -239,12 +274,12 @@ export default function AdminRolesSettingsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Edit</TableHead>
                 <TableHead>Staff Member</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Permissions</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Last Active</TableHead>
-                <TableHead className="text-right">Access</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -253,25 +288,23 @@ export default function AdminRolesSettingsPage() {
                 return (
                   <TableRow key={m.id}>
                     <TableCell>
+                      <Button
+                        size="icon-xs"
+                        variant="outline"
+                        disabled={isSelf}
+                        title={isSelf ? "You cannot edit your own admin access here" : `Edit ${m.name}`}
+                        aria-label={`Edit ${m.name}`}
+                        onClick={() => openEdit(m)}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                    </TableCell>
+                    <TableCell>
                       <p className="font-medium">{m.name}</p>
                       <p className="text-xs text-muted-foreground">{m.email}</p>
                     </TableCell>
-                    <TableCell>
-                      <Select
-                        value={m.dbRole}
-                        disabled={isSelf}
-                        onValueChange={(v) => {
-                          if (v) void handleRoleChange(m, v as DbRole);
-                        }}
-                      >
-                        <SelectTrigger className="w-36" aria-label={`Role for ${m.name}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="super_admin">Super Admin</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
+                    <TableCell className="text-xs font-medium">
+                      {roleLabel(m.dbRole)}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {m.permissions.join(" · ")}
@@ -282,18 +315,6 @@ export default function AdminRolesSettingsPage() {
                     <TableCell className="text-xs text-muted-foreground">
                       {formatDateTime(m.lastActive)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        disabled={isSelf}
-                        title={isSelf ? "You cannot remove your own access" : "Remove admin access"}
-                        onClick={() => void handleRemoveAccess(m)}
-                      >
-                        Remove access
-                      </Button>
-                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -301,6 +322,81 @@ export default function AdminRolesSettingsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(next) => {
+          if (savingEdit) return;
+          if (!next) setEditing(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Administrator</DialogTitle>
+          </DialogHeader>
+          <form id="edit-staff-form" onSubmit={handleEditSave} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-st-name">Full Name</Label>
+              <Input
+                id="edit-st-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                disabled={savingEdit}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-st-email">Work Email</Label>
+              <Input
+                id="edit-st-email"
+                type="email"
+                placeholder="name@mediaplugs.io"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                disabled={savingEdit}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Role</Label>
+              <Select
+                value={editRole}
+                disabled={savingEdit}
+                onValueChange={(v) => setEditRole((v as DbRole) ?? "admin")}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={editDisabled}
+                disabled={savingEdit}
+                onChange={(e) => setEditDisabled(e.target.checked)}
+                className="size-3.5 accent-[#FF6B00] disabled:opacity-50"
+              />
+              Disable admin access (revoke sign-in)
+            </label>
+          </form>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={savingEdit}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" form="edit-staff-form" disabled={savingEdit}>
+              {savingEdit ? <Loader2 className="size-3.5 animate-spin" /> : null}
+              {savingEdit ? "Saving…" : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

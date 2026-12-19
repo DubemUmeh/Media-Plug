@@ -2,12 +2,13 @@
 import "./vesper.css";
 import "./egrow.css";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { MotionConfig } from "motion/react";
 import { MessageCircle } from "lucide-react";
 import { Toast, useToast } from "./kit";
 import { vesperFontVars } from "./fonts";
 import { cx } from "./cx";
-import { ctaToast, platforms } from "./content";
+import { platforms } from "./content";
 import { AgentChatWidget } from "./agent-chat";
 import { Navbar } from "./sections/navbar";
 import { HeroSection } from "./sections/hero";
@@ -43,10 +44,15 @@ export default function LandingPage({ className }: { className?: string }) {
   const [chatOpen, setChatOpen] = useState(false);
   const { toast, notify } = useToast();
 
+  const router = useRouter();
   const selected = reduce && auto ? platforms.map(() => true) : manual;
   const count = selected.filter(Boolean).length;
-  const start = () => notify(ctaToast.title, ctaToast.description);
-  const openDirectPayment = (label: string, url: string) => notify(`Direct Payment URL — ${label}`, `Opening secure checkout: ${url}`);
+  // Every browse/buy CTA on the landing page goes to the public shop
+  // (optionally pre-filtered by platform); wallet funding goes to the
+  // dashboard deposit page (sign-in redirect happens there via proxy).
+  const goToShop = (platform?: string) =>
+    router.push(platform ? `/shop?platform=${platform}` : "/shop");
+  const goFundWallet = () => router.push("/dashboard/wallet/deposit");
 
   useEffect(() => {
     if (!auto || reduce || count >= platforms.length) return;
@@ -71,18 +77,18 @@ export default function LandingPage({ className }: { className?: string }) {
     <MotionConfig reducedMotion="user">
       <div className={cx("vesper-root relative min-h-svh bg-(--vesper-bg) text-[var(--vesper-ink)] font-[family-name:var(--vesper-font-sans),system-ui,sans-serif] text-[16px] leading-[1.55] antialiased overflow-x-clip selection:bg-[var(--vesper-primary)] selection:text-[var(--vesper-primary-ink)]", vesperFontVars, className)}>
         <a className="fixed left-4 -top-15 focus:top-4 z-100 bg-(--vesper-ink) text-(--vesper-bg) px-3.5 py-2.5 rounded-lg transition-[top] duration-200" href="#mp-main">Skip to content</a>
-        <div className="egrow-landing egrow-nav-shell"><Navbar scrolled={scrolled} menu={menu} setMenu={setMenu} onCta={start} /></div>
+        <div className="egrow-landing egrow-nav-shell"><Navbar scrolled={scrolled} menu={menu} setMenu={setMenu} onCta={() => goToShop()} /></div>
         <main id="mp-main">
-          <HeroSection selected={selected} count={count} reduce={reduce} toggle={toggle} replay={replay} onCta={start} />
+          <HeroSection selected={selected} count={count} reduce={reduce} toggle={toggle} replay={replay} onCta={() => goToShop()} />
           <div className="egrow-landing">
             <PlatformCategoriesSection />
-            <FeaturedAccountsSection onWalletBuy={start} onDirectPay={openDirectPayment} />
-            <ShopByCategorySection onSelectCategory={(name, total) => notify(`${name} Marketplace`, `Showing ${total} ready for escrow handoff.`)} />
+            <FeaturedAccountsSection onWalletBuy={(platform) => goToShop(platform)} onDirectPay={(platform) => goToShop(platform)} />
+            <ShopByCategorySection onSelectCategory={(platformId) => goToShop(platformId)} />
             <WhyMediaPlugSection />
-            <HowItWorksSection onFundWallet={start} onDirectPay={openDirectPayment} onOpenChat={() => setChatOpen(true)} />
-            <RecentlyAddedSection onViewListing={start} />
+            <HowItWorksSection onFundWallet={goFundWallet} onDirectPay={() => goToShop()} onOpenChat={() => setChatOpen(true)} />
+            <RecentlyAddedSection onViewListing={(platform) => goToShop(platform)} />
             <FaqSection />
-            <FinalCtaSection onCta={start} onOpenChat={() => setChatOpen(true)} />
+            <FinalCtaSection onCta={() => goToShop()} onOpenChat={() => setChatOpen(true)} />
           </div>
         </main>
         <div className="egrow-landing"><FooterSection /></div>

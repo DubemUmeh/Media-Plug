@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@bachs/js':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@bachs/sdk':
         specifier: ^2.0.0
         version: 2.0.0
@@ -465,6 +468,10 @@ packages:
   '@babel/types@7.29.17':
     resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
     engines: {node: '>=6.9.0'}
+
+  '@bachs/js@0.2.0':
+    resolution: {integrity: sha512-O0W6ut3BwEadMN+NS56uXNEbwKdcmAGCjYuMDwrIJzy7a498Bc+byC+D+jYiVWMqqm4CUaSV3mV/GbAkJLsytQ==}
+    engines: {node: '>=18'}
 
   '@bachs/sdk@2.0.0':
     resolution: {integrity: sha512-YW14q8rfF2nxhGygUP10t6hqDvQJy7u3DDo5qIIxu9sZYQm1/doFaSq+UHjXqaRvT7JAhnj7tolTIMkmT34vGw==}
@@ -5663,6 +5670,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
+
+  '@bachs/js@0.2.0': {}
 
   '@bachs/sdk@2.0.0': {}
 

@@ -65,7 +65,10 @@ export async function creditVerifiedPayment(paymentId: string) {
     const [payRows] = await tx.select().from(payments).where(eq(payments.id, paymentId)).for("update");
     if (!payRows) throw notFound("Payment");
     if (payRows.status === "verified") return payRows; // idempotent: already credited path executed once
-    if (!["pending_verification", "needs_reconciliation"].includes(payRows.status))
+    // A late collection can still succeed after an expiry/failure event
+    // (e.g. a delayed bank transfer): Bachs-confirmed money must never be
+    // dropped because a non-terminal status was recorded first.
+    if (!["pending_verification", "needs_reconciliation", "failed", "expired", "cancelled"].includes(payRows.status))
       throw conflict(`Payment in status ${payRows.status} cannot be credited.`, "PAYMENT_NOT_CREDITABLE");
     const wallet = await ensureWalletInTx(tx, payRows.userId);
     await postLedger(tx, {

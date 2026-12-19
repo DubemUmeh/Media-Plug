@@ -1,10 +1,10 @@
 ﻿"use client";
 import { Clock } from "lucide-react";
 import { Button } from "../ui/button";
-import { recentlyAdded } from "../content";
+import { recentlyAdded, type SocialKey } from "../content";
 import { SocialIcon } from "../social-icon";
 
-export function RecentlyAddedSection({ onViewListing }: { onViewListing: () => void }) {
+export function RecentlyAddedSection({ onViewListing }: { onViewListing: (platform: SocialKey) => void }) {
   return (
     <section className="section" id="mp-recent">
       <div className="wrap">
@@ -26,7 +26,7 @@ export function RecentlyAddedSection({ onViewListing }: { onViewListing: () => v
               </ul>
               <div className="mt-auto flex items-center justify-between gap-3">
                 <strong className="text-[25px] font-semibold">{item.price}</strong>
-                <Button size="sm" variant="outline" className="button button-outline button-sm" onClick={onViewListing}>View listing</Button>
+                <Button size="sm" variant="outline" className="button button-outline button-sm" onClick={() => onViewListing(item.platform)}>View listing</Button>
               </div>
             </article>
           ))}

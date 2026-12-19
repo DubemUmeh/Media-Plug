@@ -35,6 +35,10 @@ const TYPE_TONES: Record<string, { row: string; chip: string }> = {
     row: "border-[#FDE68A] bg-[#FFFBEB] dark:bg-[#FDE68A]/15",
     chip: "bg-[#FEF3C7] text-[#B45309]",
   },
+  message: {
+    row: "border-[#FF6B00]/30 bg-[#FFF7ED] dark:bg-[#FF6B00]/10",
+    chip: "bg-[#FF6B00]/15 text-[#FF6B00]",
+  },
 };
 
 export default function AdminNotificationsPage() {

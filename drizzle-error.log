@@ -1,0 +1,5 @@
+$ drizzle-kit migrate
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\ENGINEERYNG\Desktop\My Portfolio\PROJECTS\media-plug\drizzle.config.ts'
+Using 'postgres' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣯] applying migrations...[ELIFECYCLE] Command failed with exit code 1.

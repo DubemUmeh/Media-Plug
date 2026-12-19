@@ -92,7 +92,7 @@ export default function AdminOrdersPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-foreground/5 hover:bg-foreground/5">
-                <TableHead>Order Ref</TableHead>
+                <TableHead>Details</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Amount</TableHead>
@@ -100,13 +100,20 @@ export default function AdminOrdersPage() {
                 <TableHead>Order Status</TableHead>
                 <TableHead>Delivery</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((o, i) => (
                 <TableRow key={o.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
-                  <TableCell className="font-mono text-xs font-semibold">{o.reference}</TableCell>
+                  <TableCell>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      render={<Link href={`/admin/orders/${o.id}`} />}
+                    >
+                      Details
+                    </Button>
+                  </TableCell>
                   <TableCell className="text-xs font-medium">{o.customerName}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
@@ -128,15 +135,6 @@ export default function AdminOrdersPage() {
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {formatDateTime(o.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      render={<Link href={`/admin/orders/${o.id}`} />}
-                    >
-                      Details
-                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

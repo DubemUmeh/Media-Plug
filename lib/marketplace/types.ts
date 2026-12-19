@@ -47,7 +47,8 @@ export type NotificationType =
   | "payment"
   | "deposit"
   | "delivery"
-  | "announcement";
+  | "announcement"
+  | "message";
 
 export interface PlatformInfo {
   id: PlatformId;

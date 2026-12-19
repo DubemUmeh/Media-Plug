@@ -13,6 +13,7 @@ export const ctaToast = {
 };
 
 export const links = [
+  { href: "shop", label: "Shop" },
   { href: "#mp-categories", label: "Categories" },
   { href: "#mp-featured", label: "Featured" },
   { href: "#mp-offer", label: "Why Media Plug" },

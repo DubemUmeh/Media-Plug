@@ -11,6 +11,9 @@ function ForgotPasswordContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const magicToken = searchParams.get("token");
+  // /api/auth/reset-password/:token redirects back with ?error=INVALID_TOKEN when
+  // the link is expired or already used, and ?token=... when it is valid.
+  const linkError = searchParams.get("error");
 
   // Step 1: Request magic URL
   const [email, setEmail] = useState("");
@@ -83,7 +86,14 @@ function ForgotPasswordContent() {
           <form onSubmit={handleResetPassword} className="space-y-4" noValidate>
             {error ? (
               <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-                {error}
+                <p>{error}</p>
+                <button
+                  type="button"
+                  onClick={() => router.replace("/forgot-password")}
+                  className="mt-2 font-semibold underline underline-offset-4"
+                >
+                  Request a new reset link
+                </button>
               </div>
             ) : null}
 
@@ -186,6 +196,12 @@ function ForgotPasswordContent() {
         </div>
       ) : (
         <form onSubmit={handleRequestMagic} className="space-y-4" noValidate>
+          {linkError ? (
+            <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <p className="font-semibold">This reset link is no longer valid</p>
+              <p className="mt-1">It may have expired or already been used. Enter your email below to request a new one.</p>
+            </div>
+          ) : null}
           {error ? (
             <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {error}

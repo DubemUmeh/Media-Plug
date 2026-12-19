@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { BachsCheckoutOverlay } from "@/components/payments/bachs-checkout-overlay";
 import { cn } from "@/lib/utils";
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 2500];
@@ -23,6 +24,9 @@ export default function CustomerWalletDepositPage() {
   const [provider, setProvider] = useState<PaymentProvider>("Bachs_HQ");
   const [error, setError] = useState<string | null>(null);
   const [initiatedPayment, setInitiatedPayment] = useState<PaymentRecord | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [overlayStatus, setOverlayStatus] = useState<string | null>(null);
+  const [overlayKey, setOverlayKey] = useState(0);
 
   const parsedAmount = Number(amount);
 
@@ -35,9 +39,9 @@ export default function CustomerWalletDepositPage() {
     }
     setError(null);
     setInitiatedPayment(res.payment ?? null);
-    if (res.checkoutUrl) {
-      window.location.href = res.checkoutUrl;
-    }
+    setCheckoutUrl(res.checkoutUrl ?? null);
+    setOverlayStatus(null);
+    setOverlayKey((k) => k + 1);
   };
 
   return (
@@ -88,6 +92,28 @@ export default function CustomerWalletDepositPage() {
                       Your wallet balance will update automatically once the signed webhook from{" "}
                       {initiatedPayment.provider} is verified.
                     </p>
+                    {checkoutUrl ? (
+                      <div className="space-y-2">
+                        <BachsCheckoutOverlay
+                          key={overlayKey}
+                          checkoutUrl={checkoutUrl}
+                          paymentRef={initiatedPayment.paymentRef}
+                          onStatus={setOverlayStatus}
+                        />
+                        <p className="text-xs">
+                          Checkout status: <strong>{overlayStatus ?? "opening…"}</strong>
+                          {overlayStatus === "verified" ? " — payment verified, wallet credited." : null}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <a className="text-xs underline" href={checkoutUrl} target="_blank" rel="noreferrer">
+                            Open the Bachs checkout in a new tab
+                          </a>
+                          <button type="button" className="text-xs underline" onClick={() => setOverlayKey((k) => k + 1)}>
+                            Reopen checkout overlay
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
                   </AlertDescription>
                 </Alert>
               ) : null}

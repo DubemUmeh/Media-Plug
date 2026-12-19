@@ -10,6 +10,7 @@ import {
   CreditCard,
   FolderTree,
   LayoutDashboard,
+  Landmark,
   MessageSquare,
   Package,
   Settings,
@@ -17,9 +18,12 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { DashboardShell, type NavGroup } from "@/components/dashboard/dashboard-shell";
 import { AdminRoleGuard } from "@/components/dashboard/role-guard";
 import { useMarketplace } from "@/lib/marketplace/store";
+import { apiFetch } from "@/lib/api-client";
+import { useMessageEvents } from "@/hooks/use-message-events";
 
 export default function AdminDashboardLayout({
   children,
@@ -35,8 +39,20 @@ export default function AdminDashboardLayout({
 
 function AdminDashboardContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { orders, notifications } = useMarketplace();
-  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+  const { orders, notifications, isAdminAuthenticated } = useMarketplace();
+  const isLoginPath = pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+  // Unread incoming messages (customer-sent) for the sidebar Messages badge.
+  const unreadMessagesQ = useQuery({
+    queryKey: ["messages-unread", "admin"],
+    enabled: isAdminAuthenticated && !isLoginPath,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
+    queryFn: () =>
+      apiFetch<{ total: number }>("/api/messages?unread=1", { headers: { "x-mp-area": "admin" } }),
+  });
+  useMessageEvents("admin", isAdminAuthenticated && !isLoginPath);
+  const unreadMessages = unreadMessagesQ.data?.total ?? 0;
+  if (isLoginPath) {
     return <>{children}</>;
   }
   const pendingCount = orders.filter(
@@ -64,6 +80,7 @@ function AdminDashboardContent({ children }: { children: React.ReactNode }) {
           title: "Messages",
           href: "/admin/messages",
           icon: MessageSquare,
+          badge: unreadMessages > 0 ? unreadMessages : undefined,
         },
       ],
     },
@@ -74,6 +91,7 @@ function AdminDashboardContent({ children }: { children: React.ReactNode }) {
         { title: "Wallets", href: "/admin/wallets", icon: Wallet },
         { title: "Transactions", href: "/admin/transactions", icon: ArrowLeftRight },
         { title: "Payments", href: "/admin/payments", icon: CreditCard },
+        { title: "Admin Wallet", href: "/admin/admin-wallet", icon: Landmark },
       ],
     },
     {

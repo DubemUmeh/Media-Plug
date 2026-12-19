@@ -1,12 +1,12 @@
 "use client";
 import type { CSSProperties } from "react";
-import { shopCategories } from "../content";
+import { shopCategories, type SocialKey } from "../content";
 import { SocialIcon } from "../social-icon";
 
 export function ShopByCategorySection({
   onSelectCategory,
 }: {
-  onSelectCategory: (name: string, count: string) => void;
+  onSelectCategory: (platformId: SocialKey) => void;
 }) {
   return (
     <section className="section" id="mp-shop-category">
@@ -22,9 +22,9 @@ export function ShopByCategorySection({
           {shopCategories.map((cat, index) => (
             <div key={cat.id}>
               <span>{String(index + 1).padStart(2, "0")}</span>
-              <button type="button" className="flex w-full items-start gap-3 text-left" style={{ "--mp-accent": cat.accent } as CSSProperties} onClick={() => onSelectCategory(cat.name, cat.count)}>
+              <button type="button" className="flex w-full items-start gap-3 text-left" style={{ "--mp-accent": cat.accent } as CSSProperties} onClick={() => onSelectCategory(cat.id)}>
                 <span className="mt-1 flex-none" style={{ color: "var(--mp-accent)" }}><SocialIcon id={cat.id} size={20} /></span>
-                <div className="min-w-0">
+                <span className="min-w-0">
                   <strong className="block text-[16px] font-semibold text-[var(--ink)]">{cat.name}</strong>
                   <small className="block mt-1 text-[12px] text-[var(--muted)]">{cat.count}</small>
                 </span>

@@ -72,4 +72,21 @@ export const messageSendSchema = z.object({
 });
 export const supportTicketSchema = z.object({ subject: z.string().trim().min(1).max(200), category: z.string().min(1).max(120), message: z.string().trim().min(1).max(5000) });
 export const settingsSchema = z.record(z.string(), z.unknown());
-export const profileUpdateSchema = z.object({ name: z.string().trim().min(1).max(120).optional(), phone: z.string().max(40).optional(), country: z.string().max(80).optional() });
+export const bachsRefundSchema = z.object({
+  chargeId: z.string().min(3).max(128),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/).optional(), // decimal string in settlement currency; omit = full
+  reason: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().min(8).max(128),
+});
+export const bachsPayoutSchema = z.object({
+  destinationId: z.string().min(3).max(64),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/).optional(),
+  quoteId: z.string().min(3).max(128).optional(),
+  reference: z.string().trim().max(128).optional(),
+  idempotencyKey: z.string().min(8).max(128),
+}).refine((v) => Boolean(v.amount) !== Boolean(v.quoteId), { message: "Provide exactly one of amount or quoteId." });
+export const bachsPayoutQuoteSchema = z.object({
+  fromCurrency: z.string().regex(/^[A-Za-z]{3}$/),
+  toCurrency: z.string().regex(/^[A-Za-z0-9_]{3,16}$/),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+});export const profileUpdateSchema = z.object({ name: z.string().trim().min(1).max(120).optional(), phone: z.string().max(40).optional(), country: z.string().max(80).optional() });

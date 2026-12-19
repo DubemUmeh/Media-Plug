@@ -13,18 +13,32 @@ import {
   Store,
   Wallet,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { DashboardShell, type NavGroup } from "@/components/dashboard/dashboard-shell";
 import { CartHydrator } from "@/components/cart/cart-hydrator";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { useCartCount } from "@/lib/cart/store";
+import { apiFetch } from "@/lib/api-client";
+import { useMessageEvents } from "@/hooks/use-message-events";
 
 export default function CustomerDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { notifications, orders, activeCustomer } = useMarketplace();
+  const { notifications, orders, activeCustomer, isBackendMode } = useMarketplace();
   const cartCount = useCartCount();
+  // Unread incoming messages (admin-sent) for the sidebar Messages badge.
+  const unreadMessagesQ = useQuery({
+    queryKey: ["messages-unread", "customer"],
+    enabled: isBackendMode,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
+    queryFn: () =>
+      apiFetch<{ total: number }>("/api/messages?unread=1", { headers: { "x-mp-area": "customer" } }),
+  });
+  useMessageEvents("customer", isBackendMode);
+  const unreadMessages = unreadMessagesQ.data?.total ?? 0;
   const unreadCount = notifications.filter(
     (n) => !n.read && (n.audience === "customer" || n.audience === "all")
   ).length;
@@ -52,6 +66,7 @@ export default function CustomerDashboardLayout({
           title: "Messages",
           href: "/dashboard/messages",
           icon: MessageSquare,
+          badge: unreadMessages > 0 ? unreadMessages : undefined,
         },
       ],
     },

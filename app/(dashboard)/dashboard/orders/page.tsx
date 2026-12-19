@@ -126,21 +126,26 @@ export default function CustomerOrdersPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-foreground/5 hover:bg-foreground/5">
-                  <TableHead>Order Ref</TableHead>
+                  <TableHead>Details</TableHead>
                   <TableHead>Product Purchased</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Amount Paid</TableHead>
                   <TableHead>Payment</TableHead>
                   <TableHead>Order Status</TableHead>
                   <TableHead>Delivery</TableHead>
-                  <TableHead className="text-right">Details</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((order, i) => (
                   <TableRow key={order.id} className={i % 2 === 1 ? "bg-foreground/[0.04]" : undefined}>
-                    <TableCell className="font-mono text-xs font-semibold">
-                      {order.reference}
+                    <TableCell>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        render={<Link href={`/dashboard/orders/${order.id}`} />}
+                      >
+                        Details
+                      </Button>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -162,15 +167,6 @@ export default function CustomerOrdersPage() {
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={order.deliveryStatus} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        render={<Link href={`/dashboard/orders/${order.id}`} />}
-                      >
-                        Details
-                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
