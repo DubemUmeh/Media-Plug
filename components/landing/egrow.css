@@ -93,6 +93,7 @@
 .egrow-landing .menu-button span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 6px 0 currentColor; translate: 0 -3px; }
 .egrow-landing .mobile-menu { position: fixed; inset: 72px 0 auto; z-index: 90; padding: 22px 24px 28px; background: #FEF2F2; color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: 0 20px 40px -30px #10111366; }
 .egrow-landing .mobile-menu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.egrow-landing .mobile-menu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 .egrow-landing .mobile-menu nav { display: flex; flex-direction: column; margin-bottom: 22px; }
 .egrow-landing .mobile-menu nav a { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
 .egrow-landing .mobile-menu .button { width: 100%; }
@@ -138,7 +139,8 @@
 .egrow-landing .tile > div > p { margin-top: 8px; color: var(--muted); text-wrap: pretty; }
 .egrow-landing .tile-wide { grid-column: span 4; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .egrow-landing .tile-ink { background: var(--ink); color: #fff; }
-.egrow-landing .tile-ink > p { color: #ffffffa6; }
+.egrow-landing .tile-ink > p,
+.egrow-landing .tile-ink p { color: #ffffffa6; }
 .egrow-landing .tile-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #FEF2F2; color: #587651; margin-bottom: 16px; }
 .egrow-landing .insight-visual { margin-top: 20px; background: #FEF2F2; border: 1px solid #e4e9e0; border-radius: 10px; padding: 14px 17px; }
 .egrow-landing .insight-visual > span { font: 9px var(--vesper-font-mono), monospace; color: #7b8975; letter-spacing: .07em; }

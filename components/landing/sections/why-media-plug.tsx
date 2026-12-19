@@ -49,7 +49,7 @@ export function WhyMediaPlugSection() {
           <dl className="mt-[70px] grid grid-cols-3 max-[760px]:grid-cols-1 border-t border-[var(--line)]">
             {stats.map((s, idx) => (
               <div key={s.label} className={idx > 0 ? "pt-[34px] px-4 border-l border-[var(--line)] max-[760px]:border-l-0 max-[760px]:border-t max-[760px]:mt-[30px]" : "pt-[34px] px-4"}>
-                <dt className="font-[family-name:var(--vesper-font-serif),serif] font-light text-[clamp(44px,6vw,84px)] leading-none tracking-[-0.03em] text-[#8a6048] tabular-nums">
+                <dt className="font-[family-name:var(--vesper-font-serif),serif] font-light text-[clamp(44px,6vw,84px)] leading-none tracking-[-0.03em] text-[var(--ink)] tabular-nums">
                   <CountIn value={s.value} suffix={s.suffix} />
                 </dt>
                 <dd className="mt-2 text-[var(--muted)]">{s.label}</dd>

@@ -24,7 +24,7 @@ export function ShopByCategorySection({
               <span>{String(index + 1).padStart(2, "0")}</span>
               <button type="button" className="flex w-full items-start gap-3 text-left" style={{ "--mp-accent": cat.accent } as CSSProperties} onClick={() => onSelectCategory(cat.name, cat.count)}>
                 <span className="mt-1 flex-none" style={{ color: "var(--mp-accent)" }}><SocialIcon id={cat.id} size={20} /></span>
-                <span className="min-w-0">
+                <div className="min-w-0">
                   <strong className="block text-[16px] font-semibold text-[var(--ink)]">{cat.name}</strong>
                   <small className="block mt-1 text-[12px] text-[var(--muted)]">{cat.count}</small>
                 </span>
