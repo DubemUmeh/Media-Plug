@@ -1,5 +1,6 @@
 /* Egrow landing-section styles, scoped to .egrow-landing. Source: Egrow/app/globals.css. */
 .egrow-landing {
+  --vesper-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --bg: #FEF2F2;
   --surface: #FEF2F2;
   --soft: #FEF2F2;
@@ -24,12 +25,18 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --display-weight: 600;
   color: var(--ink);
+  background: var(--bg);
   font-family: var(--vesper-font-sans), system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+.egrow-landing.egrow-nav-shell { background: transparent; }
+.egrow-landing h1,
+.egrow-landing h2,
+.egrow-landing h3,
+.egrow-landing h4 { font-family: var(--vesper-font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
 .egrow-landing *,
 .egrow-landing *::before,
 .egrow-landing *::after { box-sizing: border-box; }
@@ -72,6 +79,7 @@
 
 /* Header: the transparent state sits above the untouched dark hero. */
 .egrow-landing .header { position: fixed; inset: 0 0 auto; z-index: 80; color: #f4ede6; background: transparent; border-bottom: 1px solid transparent; transition: color 0.25s, background 0.25s, border-color 0.25s, backdrop-filter 0.25s; }
+.egrow-landing .header:not(.is-scrolled) .button { background: #FEF2F2; color: var(--ink); }
 .egrow-landing .header.is-scrolled { color: var(--ink); background: #fef2f2e6; border-bottom-color: var(--line); backdrop-filter: blur(14px); }
 .egrow-landing .header-in { display: flex; align-items: center; justify-content: space-between; height: 72px; }
 .egrow-landing .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 600; letter-spacing: -0.035em; }
@@ -84,6 +92,7 @@
 .egrow-landing .menu-button { display: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; color: inherit; }
 .egrow-landing .menu-button span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 6px 0 currentColor; translate: 0 -3px; }
 .egrow-landing .mobile-menu { position: fixed; inset: 72px 0 auto; z-index: 90; padding: 22px 24px 28px; background: #FEF2F2; color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: 0 20px 40px -30px #10111366; }
+.egrow-landing .mobile-menu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 .egrow-landing .mobile-menu nav { display: flex; flex-direction: column; margin-bottom: 22px; }
 .egrow-landing .mobile-menu nav a { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
 .egrow-landing .mobile-menu .button { width: 100%; }
@@ -103,7 +112,7 @@
 .egrow-landing .steps li > p { margin-top: 8px; color: var(--muted); text-wrap: pretty; }
 .egrow-landing .goal-art,
 .egrow-landing .balance-art,
-.egrow-landing .review-art { width: 100%; height: 100%; min-height: 170px; padding: 22px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: linear-gradient(135deg, #f3f5ef, #e6ece2); border-radius: 10px; color: #3e5a3b; }
+.egrow-landing .review-art { width: 100%; height: 100%; min-height: 170px; padding: 22px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: linear-gradient(135deg, #FEF2F2, #FEF2F2); border-radius: 10px; color: #3e5a3b; }
 .egrow-landing .goal-ring { width: 64px; height: 64px; border: 1px solid #8fa58a; border-radius: 50%; display: grid; place-items: center; margin-bottom: 12px; }
 .egrow-landing .goal-ring i { width: 31px; height: 31px; border-radius: 50%; background: #8fa58a33; border: 1px solid #78936f; }
 .egrow-landing .goal-art b,
@@ -118,7 +127,7 @@
 .egrow-landing .balance-art > div i:nth-child(2) { height: 47px; opacity: .7; }
 .egrow-landing .balance-art > div i:nth-child(3) { height: 62px; }
 .egrow-landing .review-art { gap: 10px; }
-.egrow-landing .review-art span { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #d7e0d2; border-radius: 7px; background: #ffffff9c; font-size: 11px; color: #506b4b; }
+.egrow-landing .review-art span { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #d7e0d2; border-radius: 7px; background: #FEF2F29c; font-size: 11px; color: #506b4b; }
 .egrow-landing .review-art svg { color: #66885f; }
 
 /* Bento and strategy cards. */
@@ -130,8 +139,8 @@
 .egrow-landing .tile-wide { grid-column: span 4; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .egrow-landing .tile-ink { background: var(--ink); color: #fff; }
 .egrow-landing .tile-ink > p { color: #ffffffa6; }
-.egrow-landing .tile-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #edf2e9; color: #587651; margin-bottom: 16px; }
-.egrow-landing .insight-visual { margin-top: 20px; background: #f5f7f2; border: 1px solid #e4e9e0; border-radius: 10px; padding: 14px 17px; }
+.egrow-landing .tile-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #FEF2F2; color: #587651; margin-bottom: 16px; }
+.egrow-landing .insight-visual { margin-top: 20px; background: #FEF2F2; border: 1px solid #e4e9e0; border-radius: 10px; padding: 14px 17px; }
 .egrow-landing .insight-visual > span { font: 9px var(--vesper-font-mono), monospace; color: #7b8975; letter-spacing: .07em; }
 .egrow-landing .insight-row { display: grid; grid-template-columns: 8px 90px 1fr; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e7ebe4; font-size: 10px; }
 .egrow-landing .insight-row:last-child { border: 0; }
@@ -143,7 +152,7 @@
 .egrow-landing .strategy-card.strategy-featured { background: #263b2a; color: #fff; border-color: #263b2a; transform: translateY(-8px); }
 .egrow-landing .strategy-index { font-size: 10px; color: var(--muted); letter-spacing: .06em; }
 .egrow-landing .strategy-featured .strategy-index { color: #c4d0bd; }
-.egrow-landing .strategy-symbol { display: grid; place-items: center; width: 58px; height: 58px; margin: 26px 0 18px; border-radius: 50%; background: #edf2e9; color: #557c50; font-size: 27px; }
+.egrow-landing .strategy-symbol { display: grid; place-items: center; width: 58px; height: 58px; margin: 26px 0 18px; border-radius: 50%; background: #FEF2F2; color: #557c50; font-size: 27px; }
 .egrow-landing .strategy-featured .strategy-symbol { background: #ffffff18; color: #e3ebdf; }
 .egrow-landing .strategy-card h3 { font-size: 21px; margin-bottom: 8px; }
 .egrow-landing .strategy-card p { font-size: 13px; color: var(--muted); line-height: 1.7; }

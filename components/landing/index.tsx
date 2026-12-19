@@ -71,7 +71,7 @@ export default function LandingPage({ className }: { className?: string }) {
     <MotionConfig reducedMotion="user">
       <div className={cx("vesper-root relative min-h-svh bg-(--vesper-bg) text-[var(--vesper-ink)] font-[family-name:var(--vesper-font-sans),system-ui,sans-serif] text-[16px] leading-[1.55] antialiased overflow-x-clip selection:bg-[var(--vesper-primary)] selection:text-[var(--vesper-primary-ink)]", vesperFontVars, className)}>
         <a className="fixed left-4 -top-15 focus:top-4 z-100 bg-(--vesper-ink) text-(--vesper-bg) px-3.5 py-2.5 rounded-lg transition-[top] duration-200" href="#mp-main">Skip to content</a>
-        <div className="egrow-landing"><Navbar scrolled={scrolled} menu={menu} setMenu={setMenu} onCta={start} /></div>
+        <div className="egrow-landing egrow-nav-shell"><Navbar scrolled={scrolled} menu={menu} setMenu={setMenu} onCta={start} /></div>
         <main id="mp-main">
           <HeroSection selected={selected} count={count} reduce={reduce} toggle={toggle} replay={replay} onCta={start} />
           <div className="egrow-landing">
