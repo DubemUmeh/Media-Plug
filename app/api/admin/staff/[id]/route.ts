@@ -1,7 +1,7 @@
-import { handler, jsonOk, parseBody, badRequest, conflict } from "@/lib/http";
+import { handler, jsonOk, parseBody, badRequest, conflict, forbidden, notFound } from "@/lib/http";
 import { requireSuperAdmin } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
-import { admins as adminsTable } from "@/lib/db/schema";
+import { admins as adminsTable, adminAccounts, adminSessions } from "@/lib/db/schema";
 import { audit } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -48,4 +48,26 @@ export const PATCH = handler(async (req: Request, ctx: { params: Promise<{ id: s
     email,
   });
   return jsonOk({ ok: true });
+});
+
+/**
+ * Delete one administrator (super admins only). Super Admin identities are
+ * never deletable here (the UI also excludes them), and nobody can delete
+ * their own account. Credential accounts and sessions are removed with it.
+ */
+export const DELETE = handler(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
+  const actor = await requireSuperAdmin();
+  const { id } = await ctx.params;
+  if (id === actor.id) throw badRequest("You cannot delete your own admin account.");
+  const db = getDb();
+  const [target] = await db.select().from(adminsTable).where(eq(adminsTable.id, id)).limit(1);
+  if (!target) throw notFound("Administrator");
+  if (target.role === "super_admin") throw forbidden("Super administrators cannot be deleted here.");
+  await db.transaction(async (tx) => {
+    await tx.delete(adminAccounts).where(eq(adminAccounts.userId, id));
+    await tx.delete(adminSessions).where(eq(adminSessions.userId, id));
+    await tx.delete(adminsTable).where(eq(adminsTable.id, id));
+  });
+  await audit(actor.id, actor.email, "staff.deleted", "admin", id, { role: target.role, email: target.email });
+  return jsonOk({ ok: true, deleted: id });
 });

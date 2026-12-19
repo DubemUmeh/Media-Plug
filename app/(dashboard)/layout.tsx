@@ -16,6 +16,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { DashboardShell, type NavGroup } from "@/components/dashboard/dashboard-shell";
 import { CartHydrator } from "@/components/cart/cart-hydrator";
+import { VerifyEmailGate } from "@/components/auth/verify-email-gate";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { useCartCount } from "@/lib/cart/store";
 import { apiFetch } from "@/lib/api-client";
@@ -94,6 +95,7 @@ export default function CustomerDashboardLayout({
   return (
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <CartHydrator />
+      <VerifyEmailGate />
       <DashboardShell area="customer" navGroups={navGroups}>
         {children}
       </DashboardShell>

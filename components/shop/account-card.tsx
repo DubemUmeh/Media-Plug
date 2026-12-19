@@ -78,62 +78,62 @@ export function AccountCard({
     <article
       aria-label={product.title}
       className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-coral/40 hover:shadow-elegant",
+        "group flex h-full flex-col overflow-hidden rounded-lg border border-border/80 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-coral/40 hover:shadow-elegant sm:rounded-xl",
         CARD_TINTS[product.platform]
       )}
     >
       {/* Icon on top */}
       <div
-        className="relative flex h-20 shrink-0 items-center justify-center"
+        className="relative flex h-14 shrink-0 items-center justify-center sm:h-20"
         style={{ background: theme.background }}
       >
-        <span style={{ color: theme.foreground }} className="drop-shadow-sm">
+        <span style={{ color: theme.foreground }} className="drop-shadow-sm [&_svg]:size-6 sm:[&_svg]:size-[34px]">
           <SocialIcon id={product.platform} size={34} />
         </span>
         {soldOut ? (
-          <span className="absolute top-2.5 right-2.5 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+          <span className="absolute top-1.5 right-1.5 rounded-full bg-black/35 px-1.5 py-0.5 text-[9px] font-semibold text-white backdrop-blur-sm sm:top-2.5 sm:right-2.5 sm:px-2 sm:text-[10px]">
             Sold out
           </span>
         ) : null}
       </div>
 
       {/* Descriptions */}
-      <div className="flex flex-col items-center gap-0.5 px-4 pt-4 text-center">
+      <div className="flex flex-col items-center gap-0.5 px-2 pt-2 text-center sm:px-4 sm:pt-4">
         {unit ? (
-          <p className="w-full truncate font-mono text-xs leading-4 text-muted-foreground">
+          <p className="w-full truncate font-mono text-[10px] leading-4 text-muted-foreground sm:text-xs">
             {unit.handle}
           </p>
         ) : null}
         {followers ? (
-          <p className="w-full truncate text-base leading-6 font-semibold text-foreground tabular-nums">
+          <p className="w-full truncate text-xs leading-5 font-semibold text-foreground tabular-nums sm:text-base sm:leading-6">
             {followers}
           </p>
         ) : (
-          <span aria-hidden="true" className="text-base leading-6">
+          <span aria-hidden="true" className="text-xs leading-5 sm:text-base sm:leading-6">
             &nbsp;
           </span>
         )}
         {accountAge ? (
-          <p className="w-full truncate text-sm leading-5 text-muted-foreground">{accountAge}</p>
+          <p className="w-full truncate text-[11px] leading-4 text-muted-foreground sm:text-sm sm:leading-5">{accountAge}</p>
         ) : (
-          <span aria-hidden="true" className="text-sm leading-5">
+          <span aria-hidden="true" className="text-[11px] leading-4 sm:text-sm sm:leading-5">
             &nbsp;
           </span>
         )}
-        <p className="w-full truncate text-xs leading-4 text-muted-foreground">
+        <p className="w-full truncate text-[10px] leading-4 text-muted-foreground sm:text-xs">
           {product.stockCount} available
         </p>
-        <p className="mt-1.5 font-heading text-xl font-bold text-foreground tabular-nums">
+        <p className="mt-1 font-heading text-sm font-bold text-foreground tabular-nums sm:mt-1.5 sm:text-xl">
           {formatCurrency(product.price)}
         </p>
       </div>
 
       {/* Actions pinned to the bottom so cards in a row align */}
-      <div className="mt-auto flex items-center gap-2 p-4 pt-3">
+      <div className="mt-auto flex items-center gap-1.5 p-2 pt-2 sm:gap-2 sm:p-4 sm:pt-3">
         <Button
           variant="outline"
           size="sm"
-          className="flex-1 bg-white/60 dark:bg-white/5"
+          className="min-w-0 flex-1 bg-white/60 px-2 text-xs dark:bg-white/5 sm:px-3"
           aria-label={`View details for ${product.title}`}
           render={<Link href={`/dashboard/shop/${product.id}`} />}
         >
@@ -144,7 +144,7 @@ export function AccountCard({
           onClick={handleAddToCart}
           disabled={soldOut || atMax}
           aria-label={`Add ${product.title} to cart`}
-          className={cn(atMax && "opacity-60")}
+          className={cn("shrink-0", atMax && "opacity-60")}
         >
           <Plus className="size-4" />
         </Button>

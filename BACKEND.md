@@ -30,6 +30,15 @@ funding initiation; returns `403 {code:"VERIFICATION_REQUIRED", redirectTo:"/das
 Browsing stays public. Admins review at `/api/admin/verification[/:id]`; every decision is audited
 and notified. Submit via the Verification card in Settings → Profile.
 
+EMAIL verification (Better Auth `user.emailVerified`, separate from KYC) is surfaced in the customer
+dashboard: `components/auth/verify-email-gate.tsx` shows a session-scoped modal while unverified and
+`Settings → Profile` renders only `components/dashboard/verify-account-card.tsx` until verified.
+Resending goes through `app/api/account/verification-email/route.ts` (auth required, per-user
+escalating cooldown 60s → doubling → max 1h, state in the existing `verification` table under
+`email-verify-cooldown:<userId>`, 24h reset window). Verification links expire after 30 minutes
+(`lib/verification.ts` constants feed `lib/auth/auth.ts` and the email copy). Transactional emails
+(`lib/email/templates.ts`) are branded HTML with a plain-text fallback.
+
 ## Money flow
 Deposit: `POST /api/wallet/deposit` (auth+verified+limits+idempotency) → pending `payments` row →
 Bachs `checkoutSessions.create({pricing:{currency,amount:"42.00"}, reference:paymentRef, metadata})`

@@ -12,6 +12,7 @@ import * as schema from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email";
 import { siteBaseUrl, withSiteBase } from "@/lib/site-url";
+import { RESET_LINK_TTL_MINUTES, VERIFICATION_LINK_TTL_MINUTES } from "@/lib/verification";
 import { eq } from "drizzle-orm";
 import { wallets, profiles } from "@/lib/db/schema";
 import { randomBytes } from "node:crypto";
@@ -41,13 +42,13 @@ export function createAuth(database: BetterAuthOptions["database"] = drizzleAdap
       enabled: true,
       requireEmailVerification: false, // email verification is supported + sent; KYC verification is separate (lib/auth/guard)
       minPasswordLength: 8, maxPasswordLength: 128,
-      resetPasswordTokenExpiresIn: 60 * 60, // reset token valid for 1 hour
+      resetPasswordTokenExpiresIn: RESET_LINK_TTL_MINUTES * 60, // reset token valid for 1 hour
       revokeSessionsOnPasswordReset: true, // a reset signs every existing session out
       sendResetPassword: async ({ user, url }) => { await sendPasswordResetEmail(user.email, withSiteBase(url, siteUrl)); },
     },
     emailVerification: {
       sendOnSignUp: true, // the verification email was configured but never sent before
-      expiresIn: 60 * 60, // verification token valid for 1 hour
+      expiresIn: VERIFICATION_LINK_TTL_MINUTES * 60, // verification token valid for 30 minutes
       sendVerificationEmail: async ({ user, url }) => { await sendVerificationEmail(user.email, withSiteBase(url, siteUrl)); },
     },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 * 60 } },

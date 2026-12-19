@@ -8,7 +8,14 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useUrlState } from "@/hooks/use-url-state";
 
@@ -41,6 +48,16 @@ const TYPE_TONES: Record<string, { row: string; chip: string }> = {
   },
 };
 
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "unread", label: "Unread" },
+  { value: "order", label: "Orders" },
+  { value: "payment", label: "Payments" },
+  { value: "delivery", label: "Deliveries" },
+  { value: "announcement", label: "Announcements" },
+  { value: "message", label: "Messages" },
+] as const;
+
 export default function CustomerNotificationsPage() {
   const { notifications, markNotificationRead, markAllNotificationsRead } = useMarketplace();
   // Tab state lives in the URL (?tab=…) so it's encoded, shareable, and restorable.
@@ -50,11 +67,79 @@ export default function CustomerNotificationsPage() {
     (n) => n.audience === "customer" || n.audience === "all"
   );
 
-  const visible = customerNotifications.filter((n) => {
-    if (filter === "unread") return !n.read;
-    if (filter !== "all") return n.type === filter;
-    return true;
-  });
+  const visibleFor = (value: string) =>
+    customerNotifications.filter((n) => {
+      if (value === "unread") return !n.read;
+      if (value !== "all") return n.type === value;
+      return true;
+    });
+
+  const renderList = (value: string) => {
+    const visible = visibleFor(value);
+    return (
+      <Card className="border border-border/70">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>Inbox ({visible.length})</CardTitle>
+          {value === "unread" && visible.length > 0 ? (
+            <Button size="xs" variant="outline" onClick={() => markAllNotificationsRead("customer")}>
+              <CheckCheck className="size-3" /> Mark all read
+            </Button>
+          ) : null}
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {visible.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              No notifications in this view.
+            </p>
+          ) : (
+            visible.map((item) => {
+              const tone = !item.read ? TYPE_TONES[item.type] : undefined;
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex flex-col justify-between gap-3 rounded-xl border p-3 sm:p-4 md:flex-row md:items-center",
+                    tone?.row ?? "border-border/70"
+                  )}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8",
+                          tone?.chip ?? "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        <Bell className="size-4" />
+                      </span>
+                      <span className="min-w-0 text-sm font-semibold break-words text-foreground">{item.title}</span>
+                      <StatusBadge status={item.read ? "resolved" : "pending"} />
+                    </div>
+                    <p className="text-xs break-words text-muted-foreground">{item.message}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDateTime(item.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.link ? (
+                      <Button size="xs" variant="outline" render={<Link href={item.link} />}>
+                        Open
+                      </Button>
+                    ) : null}
+                    {!item.read ? (
+                      <Button size="xs" onClick={() => markNotificationRead(item.id)}>
+                        Mark Read
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -74,73 +159,35 @@ export default function CustomerNotificationsPage() {
       />
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v ?? "all")}>
-        <TabsList className="bg-[#0B4B5A]/10">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="unread">Unread</TabsTrigger>
-          <TabsTrigger value="order">Orders</TabsTrigger>
-          <TabsTrigger value="payment">Payments</TabsTrigger>
-          <TabsTrigger value="delivery">Deliveries</TabsTrigger>
-          <TabsTrigger value="announcement">Announcements</TabsTrigger>
-          <TabsTrigger value="message">Messages</TabsTrigger>
+        {/* Same pattern as the admin wallet, with a compact Select on phones:
+            horizontally scrollable tabs from sm up, a dropdown below. */}
+        <div className="sm:hidden">
+          <Select value={filter} onValueChange={(v) => setFilter(v ?? "all")}>
+            <SelectTrigger className="w-full" aria-label="Filter notifications">
+              <SelectValue placeholder="Filter notifications" />
+            </SelectTrigger>
+            <SelectContent>
+              {FILTERS.map((f) => (
+                <SelectItem key={f.value} value={f.value}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <TabsList className="hidden w-full justify-start overflow-x-auto bg-[#0B4B5A]/10 sm:flex sm:w-fit">
+          {FILTERS.map((f) => (
+            <TabsTrigger key={f.value} value={f.value} className="shrink-0">
+              {f.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
+        {FILTERS.map((f) => (
+          <TabsContent key={f.value} value={f.value} className="mt-2">
+            {renderList(f.value)}
+          </TabsContent>
+        ))}
       </Tabs>
-
-      <Card className="border border-border/70">
-        <CardHeader>
-          <CardTitle>Inbox ({visible.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              No notifications in this view.
-            </p>
-          ) : (
-            visible.map((item) => {
-              const tone = !item.read ? TYPE_TONES[item.type] : undefined;
-              return (
-              <div
-                key={item.id}
-                className={cn(
-                  "flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center",
-                  tone?.row ?? "border-border/70"
-                )}
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        tone?.chip ?? "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      <Bell className="size-4" />
-                    </span>
-                    <span className="text-sm font-semibold text-foreground">{item.title}</span>
-                    <StatusBadge status={item.read ? "resolved" : "pending"} />
-                  </div>
-                  <p className="text-xs text-muted-foreground">{item.message}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {formatDateTime(item.createdAt)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {item.link ? (
-                    <Button size="xs" variant="outline" render={<Link href={item.link} />}>
-                      Open
-                    </Button>
-                  ) : null}
-                  {!item.read ? (
-                    <Button size="xs" onClick={() => markNotificationRead(item.id)}>
-                      Mark Read
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

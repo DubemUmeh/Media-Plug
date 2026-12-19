@@ -13,9 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { VerificationCard } from "@/components/dashboard/verification-card";
+import { VerifyAccountCard } from "@/components/dashboard/verify-account-card";
+import { authClient } from "@/lib/auth/auth-client";
 
 export default function CustomerProfileSettingsPage() {
   const { activeCustomer, updateCustomerProfile } = useMarketplace();
+  const { data: session, isPending } = authClient.useSession();
   const [name, setName] = useState(activeCustomer.name);
   const [email, setEmail] = useState(activeCustomer.email);
   const [phone, setPhone] = useState(activeCustomer.phone);
@@ -27,6 +30,17 @@ export default function CustomerProfileSettingsPage() {
     toast.success("Changes saved", { id: toast.loading("Saving changes...") }); setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
+
+  // EMAIL unverified: this tab shows ONLY the verify-account interface.
+  // (Identity/KYC verification below is a separate concern.)
+  if (isPending) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
+  if (session?.user && session.user.emailVerified === false) {
+    return (
+      <div className="flex flex-col gap-6">
+        <VerifyAccountCard />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

@@ -148,7 +148,7 @@ export default function CartPage() {
               if (!line.product) {
                 return (
                   <Card key={line.productId} className="border-[#FDE68A] bg-[#FFFBEB] dark:bg-[#FDE68A]/15">
-                    <CardContent className="flex items-center justify-between gap-4">
+                    <CardContent className="flex flex-wrap items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold">Listing no longer available</p>
                         <p className="text-xs text-muted-foreground">
@@ -207,8 +207,8 @@ export default function CartPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 sm:justify-end">
-                      <div className="flex items-center gap-1">
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3">
+                      <div className="flex shrink-0 items-center gap-1">
                         <Button
                           variant="outline"
                           size="icon-xs"
@@ -244,11 +244,11 @@ export default function CartPage() {
                         </Button>
                       </div>
 
-                      <div className="min-w-20 text-right">
-                        <p className="font-heading text-base font-bold tabular-nums">
+                      <div className="min-w-0 text-right sm:min-w-20">
+                        <p className="font-heading text-sm font-bold tabular-nums sm:text-base">
                           {formatCurrency(product.price * line.quantity)}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="truncate text-[10px] text-muted-foreground">
                           {formatCurrency(product.price)} each
                         </p>
                       </div>
@@ -287,15 +287,15 @@ export default function CartPage() {
                   </span>
                 </div>
                 <Separator />
-                <div className="flex items-baseline justify-between">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-semibold">Total</span>
-                  <span className="font-heading text-2xl font-bold tabular-nums">
+                  <span className="font-heading text-xl font-bold tabular-nums sm:text-2xl">
                     {formatCurrency(total)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl bg-[#E6FFEC]/70 px-3 py-2.5 text-xs dark:bg-[#4CAF50]/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#E6FFEC]/70 px-3 py-2.5 text-xs dark:bg-[#4CAF50]/15">
                 <span className="text-muted-foreground">Wallet balance</span>
                 <span className="font-semibold tabular-nums">
                   {formatCurrency(activeCustomer.walletBalance)}

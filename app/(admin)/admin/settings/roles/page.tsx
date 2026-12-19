@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Pencil, UserPlus } from "lucide-react";
+import { Loader2, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useMarketplace } from "@/lib/marketplace/store";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import { adminAuthClient } from "@/lib/auth/admin-auth-client";
@@ -41,6 +41,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type StaffRow = StaffMember & { dbRole: DbRole };
 
@@ -73,21 +83,62 @@ export default function AdminRolesSettingsPage() {
   const [editRole, setEditRole] = useState<DbRole>("admin");
   const [editDisabled, setEditDisabled] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  // Selection / deletion state
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [removedIds, setRemovedIds] = useState<string[]>([]); // demo mode only
 
   const staffQuery = useQuery({
     queryKey: ["admin-staff"],
     queryFn: () => apiFetch<StaffMember[]>("/api/admin/staff"),
     enabled: isBackendMode,
   });
-  const staff: (StaffMember & { dbRole: DbRole })[] = (
+  const staff: StaffRow[] = (
     isBackendMode && staffQuery.data ? staffQuery.data : mockStaff
-  ).map((m) => ({
-    ...m,
-    dbRole: (m.role === "Super Admin" ? "super_admin" : "admin") as DbRole,
-  }));
+  )
+    .filter((m) => !removedIds.includes(m.id))
+    .map((m) => ({
+      ...m,
+      dbRole: (m.role === "Super Admin" ? "super_admin" : "admin") as DbRole,
+    }));
+
+  // Super Admin identities can never be selected or deleted from this page.
+  const deletable = staff.filter((m) => m.dbRole !== "super_admin");
+  const allSelected = deletable.length > 0 && deletable.every((m) => selected.includes(m.id));
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleAll = () => setSelected(allSelected ? [] : deletable.map((m) => m.id));
 
   const invalidateStaff = () =>
     void qc.invalidateQueries({ queryKey: ["admin-staff"] });
+
+  const handleDelete = async () => {
+    if (!confirmIds || deleting) return;
+    const ids = confirmIds;
+    setDeleting(true);
+    const tid = toast.loading(`Deleting ${ids.length === 1 ? "administrator" : `${ids.length} administrators`}...`);
+    if (isBackendMode) {
+      const failed: string[] = [];
+      for (const id of ids) {
+        try {
+          await apiFetch(`/api/admin/staff/${id}`, { method: "DELETE" });
+        } catch {
+          failed.push(id);
+        }
+      }
+      await invalidateStaff();
+      if (failed.length) toast.error(`${failed.length} administrator(s) could not be deleted.`, { id: tid });
+      else toast.success(ids.length === 1 ? "Administrator deleted" : `${ids.length} administrators deleted`, { id: tid });
+    } else {
+      setRemovedIds((prev) => [...prev, ...ids]);
+      toast.success(ids.length === 1 ? "Administrator deleted" : `${ids.length} administrators deleted`, { id: tid });
+    }
+    setSelected((prev) => prev.filter((id) => !ids.includes(id)));
+    setDeleting(false);
+    setConfirmIds(null);
+  };
 
   const openEdit = (member: StaffRow) => {
     setEditing(member);
@@ -193,8 +244,8 @@ export default function AdminRolesSettingsPage() {
             }}
           >
             <DialogTrigger render={<Button />}>
-              <UserPlus className="size-3.5" />
-              Invite Staff
+              <Plus className="size-3.5" />
+              Add Admin
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
@@ -267,61 +318,139 @@ export default function AdminRolesSettingsPage() {
       <SettingsSubnav items={ADMIN_SETTINGS_LINKS} />
 
       <Card className="border border-border/70">
-        <CardHeader>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>Staff Directory ({staff.length})</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="xs" variant="outline" onClick={toggleAll} disabled={deletable.length === 0}>
+              {allSelected ? "Clear selection" : "Select all"}
+            </Button>
+            <Button
+              size="xs"
+              variant="destructive"
+              disabled={selected.length === 0}
+              onClick={() => setConfirmIds(selected)}
+            >
+              <Trash2 className="size-3" />
+              Delete selected ({selected.length})
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Edit</TableHead>
-                <TableHead>Staff Member</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Permissions</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Active</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {staff.map((m) => {
-                const isSelf = m.email.toLowerCase() === ownEmail;
-                return (
-                  <TableRow key={m.id}>
-                    <TableCell>
-                      <Button
-                        size="icon-xs"
-                        variant="outline"
-                        disabled={isSelf}
-                        title={isSelf ? "You cannot edit your own admin access here" : `Edit ${m.name}`}
-                        aria-label={`Edit ${m.name}`}
-                        onClick={() => openEdit(m)}
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-medium">{m.name}</p>
-                      <p className="text-xs text-muted-foreground">{m.email}</p>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      {roleLabel(m.dbRole)}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {m.permissions.join(" · ")}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={m.status} />
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {formatDateTime(m.lastActive)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-8">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all deletable administrators"
+                      checked={allSelected}
+                      disabled={deletable.length === 0}
+                      onChange={toggleAll}
+                      className="size-3.5 accent-[#FF6B00]"
+                    />
+                  </TableHead>
+                  <TableHead>Staff Member</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead className="hidden md:table-cell">Permissions</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Last Active</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {staff.map((m) => {
+                  const isSelf = m.email.toLowerCase() === ownEmail;
+                  const isSuper = m.dbRole === "super_admin";
+                  return (
+                    <TableRow key={m.id} data-state={selected.includes(m.id) ? "selected" : undefined}>
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${m.name}`}
+                          checked={selected.includes(m.id)}
+                          disabled={isSuper || isSelf}
+                          title={isSuper ? "Super administrators cannot be deleted here" : isSelf ? "You cannot delete your own account" : `Select ${m.name}`}
+                          onChange={() => toggleOne(m.id)}
+                          className="size-3.5 accent-[#FF6B00] disabled:opacity-40"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium">{m.name}</p>
+                        <p className="text-xs text-muted-foreground">{m.email}</p>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium whitespace-nowrap">
+                        <span className="flex items-center gap-1.5">
+                          {isSuper ? <ShieldCheck className="size-3.5 text-[#128C7E]" /> : null}
+                          {roleLabel(m.dbRole)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden max-w-[220px] text-xs text-muted-foreground md:table-cell">
+                        {m.permissions.join(" · ")}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={m.status} />
+                      </TableCell>
+                      <TableCell className="hidden text-xs whitespace-nowrap text-muted-foreground sm:table-cell">
+                        {formatDateTime(m.lastActive)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="icon-xs"
+                            variant="outline"
+                            disabled={isSelf}
+                            title={isSelf ? "You cannot edit your own admin access here" : `Edit ${m.name}`}
+                            aria-label={`Edit ${m.name}`}
+                            onClick={() => openEdit(m)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            size="icon-xs"
+                            variant="outline"
+                            className="text-destructive hover:bg-destructive/10"
+                            disabled={isSuper || isSelf}
+                            title={isSuper ? "Super administrators cannot be deleted here" : isSelf ? "You cannot delete your own account" : `Delete ${m.name}`}
+                            aria-label={`Delete ${m.name}`}
+                            onClick={() => setConfirmIds([m.id])}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
+
+      {/* Single confirmation for one or many administrators. */}
+      <AlertDialog open={confirmIds !== null} onOpenChange={(next) => { if (!next && !deleting) setConfirmIds(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {confirmIds?.length === 1 ? "this administrator" : `${confirmIds?.length ?? 0} administrators`}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Their admin account, sessions and credentials are removed permanently. Super administrators are never deleted here.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => { e.preventDefault(); void handleDelete(); }}
+            >
+              {deleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+              {deleting ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog
         open={editing !== null}
