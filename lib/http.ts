@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { ZodError, type ZodType } from "zod";
 
 export class ApiError extends Error {
@@ -25,9 +26,14 @@ export function errorResponse(err: unknown): Response {
   console.error("[api] unhandled", err);
   return Response.json({ ok: false, error: { code: "INTERNAL_ERROR", message: "Internal server error." } }, { status: 500 });
 }
-/** Wrap a route handler with consistent error responses. */
+/** Wrap a route handler with consistent error responses.
+ *  Framework signals (prerender bailout, redirect, notFound) are rethrown so
+ *  Next can handle them; only real application errors become JSON responses. */
 export function handler<F extends (...a: never[]) => Promise<Response>>(fn: F): F {
-  return (async (...args: never[]) => { try { return await fn(...args); } catch (e) { return errorResponse(e); } }) as F;
+  return (async (...args: never[]) => {
+    try { return await fn(...args); }
+    catch (e) { unstable_rethrow(e); return errorResponse(e); }
+  }) as F;
 }
 export async function parseBody<T>(req: Request, schema: ZodType<T>): Promise<T> {
   let body: unknown;
