@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# perf harness (local artifacts; sessions.json holds test-DB cookies)
+/perf/sessions.json
+/perf/ids.json
+/perf/results/
+/perf/.snap/
+/perf/contract.lock.json
