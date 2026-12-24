@@ -1,0 +1,42 @@
+name: perf-gate
+# Install as .github/workflows/perf.yml (see PERF.md).
+# Fails a pull request if API responses change or any endpoint's p99 regresses beyond the noise floor.
+# NON-BLOCKING for now (continue-on-error): this workflow has not run on GitHub yet. Watch the first few runs,
+# check the noise floor on GitHub's runners, then remove continue-on-error to make it a required check.
+on:
+  pull_request:
+    paths: ["app/api/**", "lib/**", "proxy.ts", "package.json", "pnpm-lock.yaml", "perf/**"]
+  workflow_dispatch:
+jobs:
+  p99:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: mp, POSTGRES_PASSWORD: mp, POSTGRES_DB: mediaplug }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U mp" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: grafana/setup-k6-action@v1
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test environment (throwaway values; never use real secrets here)
+        run: |
+          {
+            echo "DATABASE_URL=postgresql://mp:mp@localhost:5432/mediaplug"
+            echo "BETTER_AUTH_SECRET=ci-perf-secret-ci-perf-secret-12345"
+            echo "BETTER_AUTH_URL=http://localhost:3000"
+            echo "SITE_URL=http://localhost:3000"
+            echo "BACHS_API_KEY=sk_sandbox_ci"
+            echo "BACHS_WEBHOOK_SECRET=ci-webhook-secret"
+            echo "CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+          } > .env.local
+      - run: bash perf/ci.sh
+        env:
+          BASE_REF: origin/${{ github.base_ref || 'main' }}

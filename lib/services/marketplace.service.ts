@@ -80,14 +80,24 @@ export function toOrder(o: typeof orders.$inferSelect, items: { productId: strin
 export async function loadOrders(where: ReturnType<typeof eq> | undefined, limit = 100) {
   const db = getDb();
   const rows = await db.select().from(orders).where(where).orderBy(desc(orders.createdAt)).limit(limit);
-  const out: Order[] = [];
-  for (const o of rows) {
-    const items = await db.select().from(orderItems).where(eq(orderItems.orderId, o.id));
-    const hist = await db.select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, o.id)).orderBy(asc(orderStatusHistory.createdAt));
-    const [u] = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.id, o.userId));
-    out.push(toOrder(o, items, hist, u?.name ?? "", u?.email ?? ""));
-  }
-  return out;
+  if (rows.length === 0) return [];
+  // Batched: one query per related table instead of three queries per order (N+1).
+  const orderIds = rows.map((o) => o.id);
+  const userIds = [...new Set(rows.map((o) => o.userId))];
+  const [items, hist, users] = await Promise.all([
+    db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)),
+    db.select().from(orderStatusHistory).where(inArray(orderStatusHistory.orderId, orderIds)).orderBy(asc(orderStatusHistory.createdAt)),
+    db.select({ id: userTable.id, name: userTable.name, email: userTable.email }).from(userTable).where(inArray(userTable.id, userIds)),
+  ]);
+  const itemsByOrder = new Map<string, typeof items>();
+  for (const i of items) { const l = itemsByOrder.get(i.orderId); if (l) l.push(i); else itemsByOrder.set(i.orderId, [i]); }
+  const histByOrder = new Map<string, typeof hist>();
+  for (const h of hist) { const l = histByOrder.get(h.orderId); if (l) l.push(h); else histByOrder.set(h.orderId, [h]); }
+  const userById = new Map(users.map((u) => [u.id, u]));
+  return rows.map((o) => {
+    const u = userById.get(o.userId);
+    return toOrder(o, itemsByOrder.get(o.id) ?? [], histByOrder.get(o.id) ?? [], u?.name ?? "", u?.email ?? "");
+  });
 }
 export function toTransaction(t: typeof walletTransactions.$inferSelect, customerName = ""): Transaction {
   return {
@@ -148,20 +158,29 @@ export async function loadCustomers() {
   const db = getDb();
   const rows = await db.select({ u: userTable, p: profiles, w: wallets }).from(userTable)
     .leftJoin(profiles, eq(profiles.userId, userTable.id)).leftJoin(wallets, eq(wallets.userId, userTable.id)).orderBy(desc(userTable.createdAt)).limit(200);
+  if (rows.length === 0) return [];
+  // Per-customer totals in two grouped queries (was four queries per customer, up to 800 for 200 customers).
+  const userIds = [...new Set(rows.map((r) => r.u.id))];
+  const [txAgg, orderAgg] = await Promise.all([
+    db.select({
+      userId: walletTransactions.userId,
+      dep: sql<string | null>`sum(${walletTransactions.amountCents}) filter (where ${walletTransactions.type} = 'wallet_deposit' and ${walletTransactions.direction} = 'credit' and ${walletTransactions.status} = 'successful')`,
+      spend: sql<string | null>`sum(${walletTransactions.amountCents}) filter (where ${walletTransactions.type} = 'account_purchase')`,
+      last: sql<string | null>`max(created_at)`,
+    }).from(walletTransactions).where(inArray(walletTransactions.userId, userIds)).groupBy(walletTransactions.userId),
+    db.select({ userId: orders.userId, n: count() }).from(orders).where(inArray(orders.userId, userIds)).groupBy(orders.userId),
+  ]);
+  const txByUser = new Map(txAgg.map((t) => [t.userId, t]));
+  const ordersByUser = new Map(orderAgg.map((o) => [o.userId, Number(o.n)]));
   const out: (Customer & { verificationStatus: string; role: string; emailVerified: boolean })[] = [];
   for (const r of rows) {
-    const [dep, spend, ordCount, last] = await Promise.all([
-      db.select({ n: sum(walletTransactions.amountCents) }).from(walletTransactions).where(and(eq(walletTransactions.userId, r.u.id), eq(walletTransactions.type, "wallet_deposit"), eq(walletTransactions.direction, "credit"), eq(walletTransactions.status, "successful"))),
-      db.select({ n: sum(walletTransactions.amountCents) }).from(walletTransactions).where(and(eq(walletTransactions.userId, r.u.id), eq(walletTransactions.type, "account_purchase"))),
-      db.select({ n: count() }).from(orders).where(eq(orders.userId, r.u.id)),
-      db.select({ d: sql<string>`max(created_at)` }).from(walletTransactions).where(eq(walletTransactions.userId, r.u.id)),
-    ]);
+    const t = txByUser.get(r.u.id);
     out.push({
       id: r.u.id, name: r.u.name, email: r.u.email, phone: r.p?.phone ?? "", registeredAt: r.u.createdAt.toISOString(),
-      walletBalance: dollarsFromCents(r.w?.availableCents ?? 0), totalDeposits: dollarsFromCents(Number(dep[0]?.n ?? 0)),
-      totalSpending: dollarsFromCents(Number(spend[0]?.n ?? 0)), totalOrders: Number(ordCount[0].n),
+      walletBalance: dollarsFromCents(r.w?.availableCents ?? 0), totalDeposits: dollarsFromCents(Number(t?.dep ?? 0)),
+      totalSpending: dollarsFromCents(Number(t?.spend ?? 0)), totalOrders: ordersByUser.get(r.u.id) ?? 0,
       status: r.p?.verificationStatus === "suspended" ? "suspended" : "active", walletStatus: r.w?.status === "frozen" ? "frozen" : "active",
-      lastWalletActivity: last[0]?.d ? new Date(last[0].d).toISOString() : r.u.createdAt.toISOString(),
+      lastWalletActivity: t?.last ? new Date(t.last).toISOString() : r.u.createdAt.toISOString(),
       country: r.p?.country ?? "", verificationStatus: r.p?.verificationStatus ?? "unverified", role: "user", emailVerified: r.u.emailVerified,
     });
   }
